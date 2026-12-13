@@ -15,23 +15,23 @@ Hello everyone!, welcome to *Quercus*, my command-line for Linux, MacOs & Androi
 
 ## Install
 
-Remember you can download the bin from qsh/bin/OS/ARCH/qsh if your device is compatible.
+Remember you can download the bin from QuercusSH/bin/OS/ARCH/qsh if your device is compatible.
 
 ```bash
-git clone https://github.com/qshdev/qsh
+git clone https://github.com/qshdev/QuercusSH
 cd qsh
 ./install.sh
 ```
 OR manually:
 
 ```bash
-git clone https://github.com/qshdev/qsh
-cd qsh
+git clone https://github.com/qshdev/QuercusSH
+cd QuercusSH
 mkdir -p "$HOME/.config/qsh" "$HOME/.local/bin/"
 cp Source/quercus.json "$HOME/.config/qsh/quercus.json"
 cd "bin/<OS>/<ARCH>" # OS = your system (darwin=macos,linux(ubuntu,debian,arch,fedora,etc),android), ARCH = your architecture (amd64 / arm64)
 install -m 755 "bin/<OS>/<ARCH>/qsh" "$HOME/.local/bin/qsh" # Replace OS and ARCH too
-"$HOME/.local/bin/qsh"
+"$HME/.local/bin/qsh"
 ```
 ### Requirements
 - 64 bits architecture

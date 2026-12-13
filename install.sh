@@ -31,6 +31,6 @@ printf '\033[32mDone\033[0m! Welcome to Quercus. \033[34mv: 0.2.0\033[0m\n'
 printf 'Type \033[33mhelp\033[0m to see available commands.\n'
 printf 'Type \033[32mqsh\033[0m in your terminal to start the shell.\n'
 printf '\033[33mNote\033[0m: Customize the shell by editing:\n'
-printf ' - \033[34m%s~/.config/qsh/quercus.json\033[0m\n'
+printf ' - \033[34m%s~/.config/QuercusSH/quercus.json\033[0m\n'
 printf '\033[34mEnjoy!\033[0m :)\n'
 "$HOME/.local/bin/qsh"
