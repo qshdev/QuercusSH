@@ -34,7 +34,7 @@ install -m 755 "bin/<OS>/<ARCH>/qsh" "$HOME/.local/bin/qsh" # Replace OS and ARC
 "$HOME/.local/bin/qsh"
 ```
 ### Requirements
-
+- 64 bits architecture
 - Linux / MacOs / Android(Termux)
 - Supported package managers:
   - apt
