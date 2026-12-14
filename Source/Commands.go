@@ -244,7 +244,7 @@ func reload() { //for json config
 	loadConfig()
 }
 
-func runbin(args []string) { //./binary
+func runbin1(args []string) { //example: runbin binary
 	if len(args) == 0 {
 		fmt.Printf("%srunbin%s: missing file.\n", YELLOW, RESET)
 		return
@@ -259,6 +259,23 @@ func runbin(args []string) { //./binary
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin
+
+	if err := cmd.Run(); err != nil {
+		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+	}
+}
+
+func runbin2(comd string) { //only for ./bin
+	comd2 := strings.Fields(comd)
+	if len(comd2) > 1 {
+		fmt.Printf("%srunbin%s: too many arguments.\n", YELLOW, RESET)
+		return
+	}
+
+	cmd := exec.Command(comd)
+	cmd.Stdout = os.Stdout
+	cmd.Stdin = os.Stdin
+	cmd.Stderr = os.Stderr
 
 	if err := cmd.Run(); err != nil {
 		fmt.Printf("%sError%s: %q\n", RED, RESET, err)

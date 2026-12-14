@@ -25,7 +25,7 @@ func valuate() string {
 	name := strings.ToLower(parts[0])
 	args := parts[1:]
 
-	switch name {
+	switch analyze(name) {
 		case "exit", "quit":
 
 		case "backdir", "..":											//B
@@ -46,8 +46,10 @@ func valuate() string {
 		case "echo" ,"words":											//E
 			echo(args)
 
-		case "exe", "execute", "runbin" , "./" , "runbinfile" , "bin":
-			runbin(args)
+		case "exe", "execute", "runbin", "runbinfile" , "bin":
+			runbin1(args)
+		case "./":
+			runbin2(comd)
 
 		case "g++", "clang++" ,"compcpp", "compilecpp":					//G
 			compilecpp(args)
@@ -99,5 +101,13 @@ func valuate() string {
 			cmd.Stderr = os.Stderr
 			_ = cmd.Run()
 	}
+	return name
+}
+
+func analyze(name string) string { //for ./bin (before you need to write ./ bin with a space between)
+	if strings.HasPrefix(name, "./") {
+		return "./"
+	}
+
 	return name
 }
