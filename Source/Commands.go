@@ -287,7 +287,7 @@ func remove(args []string) { //Remove dir/file
 		fmt.Printf("%srm%s: missing name.\n", YELLOW, RESET)
 		return
 	} else if len(args) == 2 {
-		if args[2] == "-y" {
+		if args[1] == "-y" {
 			if err := os.Remove(args[0]); err != nil {
 				fmt.Printf("%sError%s: %q\n", RED, RESET, err)
 			}
