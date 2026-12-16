@@ -294,6 +294,7 @@ func remove(args []string) { //Remove dir/file
 		} else {
 			fmt.Printf("%sError%s: invalid argument.\n", RED, RESET)
 		}
+		return
 	} else if len(args) > 2 {
 		fmt.Printf("%srm%s: too many arguments.\n", YELLOW, RESET)
 		return
