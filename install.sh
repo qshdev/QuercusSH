@@ -25,6 +25,7 @@ if ! command -v go >/dev/null 2>&1; then
 		exit 1
 	fi
 fi
+
 printf '\033[33mMaking dirs\033[0m. . .\n'
 mkdir -p "$HOME/.config/qsh"
 mkdir -p "$HOME/.local/bin"

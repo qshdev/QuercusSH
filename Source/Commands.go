@@ -286,7 +286,15 @@ func remove(args []string) { //Remove dir/file
 	if len(args) == 0 {
 		fmt.Printf("%srm%s: missing name.\n", YELLOW, RESET)
 		return
-	} else if len(args) > 1 {
+	} else if len(args) == 2 {
+		if args[2] == "-y" {
+			if err := os.Remove(args[0]); err != nil {
+				fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+			}
+		} else {
+			fmt.Printf("%sError%s: invalid argument.\n", RED, RESET)
+		}
+	} else if len(args) > 2 {
 		fmt.Printf("%srm%s: too many arguments.\n", YELLOW, RESET)
 		return
 	}
