@@ -23,7 +23,7 @@ func valuate() string {
 
 	recordHistory(comd) //record typed command
 
-	name := strings.ToLower(parts[0])
+	name := parts[0]
 	args := parts[1:]
 
 	switch analyze(name) {

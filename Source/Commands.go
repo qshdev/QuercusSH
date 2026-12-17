@@ -95,7 +95,7 @@ func cd(args []string) { //Change Directory
 func clear() { //clear terminal/screen
 	cmd := exec.Command("clear")
 	cmd.Stdout = os.Stdout
-	cmd.Stderr = cmd.Stderr
+	cmd.Stderr = os.Stderr
 
 	if err := cmd.Run(); err != nil {
 		fmt.Printf("%sError%s:  %q\n", RED, RESET, err)
@@ -186,7 +186,7 @@ func history(args []string) { //Show recent history & total typed commands
 
 	data, err := os.ReadFile(historyPath)
 	if err != nil {
-		if os.IsNotExist(err) {
+		if !os.IsNotExist(err) {
 			fmt.Printf("%sError%s: %q\n", RED, RESET, err)
 			return
 		}
@@ -315,16 +315,17 @@ func pwd() { //where am i?
 //R
 
 func resetHistory() { //clear history commands
-	if err := os.Remove(historyPath); err != nil {
+	if err := os.Remove(historyPath); err != nil && !os.IsNotExist(err) {
 		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+		return
 	}
 
-	f, err := os.OpenFile(historyPath, os.O_CREATE|os.O_WRONLY, 0644)
-	if err != nil {
+	if err := os.WriteFile(historyPath, nil, 0644); err != nil {
 		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+		return
 	}
 
-	defer f.Close()
+	fmt.Printf("%sDone%s.", GREEN, RESET)
 }
 
 func runbin1(args []string) { //example: runbin binary
@@ -349,13 +350,12 @@ func runbin1(args []string) { //example: runbin binary
 }
 
 func runbin2(comd string) { //only for ./bin
-	comd2 := strings.Fields(comd)
-	if len(comd2) > 1 {
-		fmt.Printf("%srunbin%s: too many arguments.\n", YELLOW, RESET)
+	parts := strings.Fields(comd)
+	if len(parts) == 0 {
 		return
 	}
 
-	cmd := exec.Command(comd)
+	cmd := exec.Command(parts[0], parts[1:]...)
 	cmd.Stdout = os.Stdout
 	cmd.Stdin = os.Stdin
 	cmd.Stderr = os.Stderr
@@ -367,11 +367,11 @@ func runbin2(comd string) { //only for ./bin
 
 func remove(args []string) { //Remove dir/file
 	if len(args) == 0 {
-		fmt.Printf("%srm%s: missing name.\n", YELLOW, RESET)
+		fmt.Printf("%srm%s: not anough arguments.\n", YELLOW, RESET)
 		return
 	} else if len(args) == 2 {
 		if args[1] == "-y" {
-			if err := os.Remove(args[0]); err != nil {
+			if err := os.RemoveAll(args[0]); err != nil {
 				fmt.Printf("%sError%s: %q\n", RED, RESET, err)
 			}
 		} else {
@@ -398,7 +398,7 @@ func remove(args []string) { //Remove dir/file
 	}
 	switch confirm {
 		case "y":
-			if err := os.Remove(args[0]); err != nil {
+			if err := os.RemoveAll(args[0]); err != nil {
 				fmt.Printf("%sError%s: %q\n", RED, RESET, err)
 			}
 		case "n":

@@ -2,7 +2,7 @@
 
 set -e
 
-clear
+cd "$(dirname "$0")"
 
 if ! command -v go >/dev/null 2>&1; then
 	printf '\033[33mGo is not installed\033[0m.\n'
@@ -33,6 +33,12 @@ printf '\033[35mAdding json config\033[0m.\n'
 cp Source/quercus.json "$HOME/.config/qsh/quercus.json"
 printf 'All files \033[32mdone\033[0m.'
 printf '\033[33mCompiling\033[0m. . .\n'
+
+if ! go build -o "$HOME/.local/bin/qsh" ./Source; then
+	printf '\033[31mError\033[0m: go build failed.\n'
+	exit 1
+fi
+
 go build -o "$HOME/.local/bin/qsh" ./Source >/dev/null 2>&1
 printf '\033[32mSuccess\033[0m!\n'
 printf 'Welcome to Quercus. \033[34mv: 0.2.1\033[0m\n'
