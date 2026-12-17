@@ -18,9 +18,10 @@ func valuate() string {
 	parts := strings.Fields(comd)
 
 	if len(parts) == 0 {
-		fmt.Printf("%sVoidCommand%s: Type \"help\" to see available commands.\n", YELLOW, RESET)
 		return ""
 	}
+
+	recordHistory(comd) //record typed command
 
 	name := strings.ToLower(parts[0])
 	args := parts[1:]
@@ -31,20 +32,23 @@ func valuate() string {
 		case "backdir", "..":											//B
 			backdir()
 
-		case "cat", "showfile" ,"showall" , "show":							//C
+		case "cat", "showfile", "showall", "show":						//C
 			cat(args)
 
-		case "cd" ,"chdir":
+		case "cd", "chdir":
 			cd(args)
 
 		case "clear":
 			clear()
 
-		case "dt" ,"date":												//D
+		case "dt", "date":												//D
 			date()
 
-		case "echo" ,"words":											//E
+		case "echo", "words":											//E
 			echo(args)
+
+		case "editConfig":
+			editConfig()
 
 		case "exe", "execute", "runbin", "runbinfile" , "bin":
 			runbin1(args)
@@ -59,6 +63,9 @@ func valuate() string {
 
 		case "help":													//H
 			help()
+
+		case "typed", "history", "hist":
+			history(args)
 
 		case "hi":
 			if User != "NOUSER" {
@@ -78,24 +85,38 @@ func valuate() string {
 
 		case "nvim", "neovim", "vim":
 			nvim(args)
+
+		case "open-history", "openHistory":								//O
+			openHistory()
+
 		case "pwd", "whereami":											//P
 			pwd()
 		case "reload":													//R
-			reload()
+			loadConfig()
+
 		case "rm", "remove", "delete", "dl":
 			remove(args)
+
 		case "rnum":
 			rnum(args)
+
 		case "runpy","python3", "python":
 			runpy(args)
-		case "showinfo":
+
+		case "resetHistory", "reset-history":
+			resetHistory()
+
+		case "showinfo", "showInfo":
 			showinfo()
+
 		case "time", "tm":												//T
 			timecmd()
+
 		case "whoami":													//W
 			fmt.Println(User)
+
 		default:
-			cmd := exec.Command("sh", "-c",comd) //System command
+			cmd := exec.Command("sh", "-c", comd) //System command
 			cmd.Stdout = os.Stdout
 			cmd.Stdin = os.Stdin
 			cmd.Stderr = os.Stderr

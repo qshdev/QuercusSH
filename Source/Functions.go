@@ -29,9 +29,9 @@ func PromptStyle() string {
 	*/
 
 	if User == "NOUSER" {
-		prompt = fmt.Sprintf("%s%s%s %s%s%s %sλ%s ", USERCOLOR, Hostname, RESET, PATHCOLOR, currentPath, RESET, INPUTCOLOR, RESET)
+		prompt = fmt.Sprintf("%s%s%s [%s%s%s] %sλ%s ", USERCOLOR, Hostname, RESET, PATHCOLOR, currentPath, RESET, INPUTCOLOR, RESET)
 	} else {
-		prompt = fmt.Sprintf("%s%s%s@%s%s%s %s%s%s %sλ%s ", USERCOLOR, User, RESET, USERCOLOR, Hostname, RESET, PATHCOLOR, currentPath, RESET, INPUTCOLOR, RESET)
+		prompt = fmt.Sprintf("%s%s%s@%s%s%s [%s%s%s] %sλ%s ", USERCOLOR, User, RESET, USERCOLOR, Hostname, RESET, PATHCOLOR, currentPath, RESET, INPUTCOLOR, RESET)
 	}
 
 	return prompt
@@ -67,7 +67,7 @@ func loadConfig() {
 }
 
 func cut(p string) string {
-	home,err := os.UserHomeDir()
+	home, err := os.UserHomeDir()
 
 	if err == nil {
 		if p == home {
@@ -95,11 +95,23 @@ func lineinput() string {
 	linecmd, err := input.ReadString('\n')
 
 	if err != nil {
-		fmt.Printf("%sError%s: An error has ocurred, exiting . . .\n", RED, RESET)
+		fmt.Printf("%sError%s: Something went wrong.\n Exiting . . .\n", RED, RESET)
 		return "exit"
 	}
 
 	return strings.TrimSpace(linecmd)
+}
+
+func recordHistory(comd string) { //take comd from console & write in history file
+	f, err := os.OpenFile(historyPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
+
+	if err != nil {
+		return //shh
+	}
+
+
+	defer f.Close()
+	_, _ = f.WriteString(comd + "\n")
 }
 
 /*

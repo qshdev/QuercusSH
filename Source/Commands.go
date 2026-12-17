@@ -20,7 +20,7 @@ import (
 
 //B
 
-func backdir() { //Equal to ".."
+func backdir() { //Same to ".."
 	if err := os.Chdir(".."); err != nil {
 		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
 	}
@@ -34,12 +34,7 @@ func cat(args []string) { //Show file content
 		return
 	}
 
-	if len(args) > 1 {
-		fmt.Printf("%scat%s: too many arguments.\n", YELLOW, RESET)
-		return
-	}
-
-	cmd := exec.Command("cat", args[0])
+	cmd := exec.Command("cat", args...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
@@ -50,7 +45,7 @@ func cat(args []string) { //Show file content
 
 func compilec(args []string) { //Turn file.c to binary
 	if len(args) == 0 {
-		fmt.Printf("%sgcc%s: missing file.\n", YELLOW, RESET)
+		fmt.Printf("%sgcc%s: not enough arguments.\n", YELLOW, RESET)
 		return
 	}
 
@@ -65,7 +60,7 @@ func compilec(args []string) { //Turn file.c to binary
 
 func compilecpp(args []string) { //Turn file.cpp to binary
 	if len(args) == 0 {
-		fmt.Printf("%sg++%s: missing file.\n", YELLOW, RESET)
+		fmt.Printf("%sg++%s: not enough arguments.\n", YELLOW, RESET)
 		return
 	}
 
@@ -80,7 +75,12 @@ func compilecpp(args []string) { //Turn file.cpp to binary
 
 func cd(args []string) { //Change Directory
 	if len(args) == 0 {
-		fmt.Printf("%scd%s: not enought arguments.\n", YELLOW, RESET)
+		home := os.Getenv("HOME")
+
+		if err := os.Chdir(home); err != nil {
+			fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+			return
+		}
 		return
 	} else if len(args) > 1 {
 		fmt.Printf("%scd%s: too many arguments.\n", YELLOW, RESET)
@@ -89,7 +89,6 @@ func cd(args []string) { //Change Directory
 
 	if err := os.Chdir(args[0]); err != nil {
 		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
-		return
 	}
 }
 
@@ -111,15 +110,38 @@ func date() { //Date bruh
 
 //E
 
-func echo(args []string) { //Print in upper & count characters
+func echo(args []string) { //Print & count characters
 	if len(args) == 0 {
-		fmt.Printf("%secho%s: not enought arguments.\n", YELLOW, RESET)
+		fmt.Println("Long: 0")
+	} else if args[0] == "-l" {
+		towrite := strings.Join(args[1:], " ")
+		fmt.Println(strings.ToLower(towrite))
+		fmt.Printf("Long: %d\n",utf8.RuneCountInString(towrite))
+	} else if args[0] == "-u" {
+		towrite := strings.Join(args[1:], " ")
+		fmt.Println(strings.ToUpper(towrite))
+		fmt.Printf("Long: %d\n",utf8.RuneCountInString(towrite))
+	} else if args[0] == "-d" {
+		towrite := strings.Join(args[1:], " ")
+		fmt.Println(towrite)
+		fmt.Printf("Long: %d\n",utf8.RuneCountInString(towrite))
+	} else {
+		towrite := strings.Join(args, " ")
+		fmt.Println(towrite)
+		fmt.Printf("Long: %d\n",utf8.RuneCountInString(towrite))
+	}
+}
+
+func editConfig() { //open json config & apply changes
+	cmd := exec.Command("nano", configPath)
+	cmd.Stdout = os.Stdout
+	cmd.Stdin = os.Stdin
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
 		return
 	}
-
-	towrite := strings.Join(args, " ")
-	fmt.Println(strings.ToUpper(towrite))
-	fmt.Printf("Long: %d\n",utf8.RuneCountInString(towrite))
+	loadConfig()
 }
 
 //S
@@ -129,7 +151,7 @@ func showinfo() { //Like a neofetch
 	fmt.Printf("               ⣀⡀⣠⣾⣿⣿⣷     %s%sHost%s: %s%s\n", RESET, BLUE, RESET, Hostname, GREEN)
 	fmt.Printf("             ⢠⣿⣿⣿⣿⣿⣿⣿⣏⢀    %s%sGo version%s: %v%s\n", RESET, BLUE, RESET, runtime.Version(), GREEN)
 	fmt.Printf("          ⢀⣤⠶⢾⣿⡿⠟⣩⣿⣿⣿⣿⠟    %s%sUser%s: %s%s\n", RESET, BLUE, RESET, User, GREEN)
-	fmt.Printf("           ⠤⢤⠀⠀⠰⣿⣿⣿⣿⣋⠁     %s%sQuercus version%s: v0.2.0%s\n", RESET, BLUE, RESET, GREEN)
+	fmt.Printf("           ⠤⢤⠀⠀⠰⣿⣿⣿⣿⣋⠁     %s%sQuercus version%s: v0.2.1%s\n", RESET, BLUE, RESET, GREEN)
 	fmt.Printf("            ⡼⢳⡀⠀⠉⠻⠿⠿⠋      %s%sArchitecture%s: %v%s\n", RESET, BLUE, RESET, runtime.GOARCH, GREEN)
 	fmt.Printf("           ⠚⠀⠀⠑⠀⠒⠒⠒        %s%sAt%s: %v\n\n", RESET, BLUE, RESET, time.Now().Format("01-02-2006"))
 }
@@ -137,35 +159,76 @@ func showinfo() { //Like a neofetch
 //H
 
 func help() { //Help text
-	fmt.Printf("The available %scommands%s are:\n", BLUE, RESET)
+	fmt.Printf("The available %scommands%s are:\n\n", BLUE, RESET)
 	for _, s := range helptxt {			//Show desc per comm
-		fmt.Printf(" %s%s%s  --  %s\n", GREEN, s.Comm, RESET, s.Desc)
+		fmt.Printf(" %s%s%s  ->  %s\n", GREEN, s.Comm, RESET, s.Desc)
+	}
+	fmt.Println("")
+}
+
+func history(args []string) { //Show recent history & total typed commands
+	if len(args) > 1 {
+		fmt.Printf("%shistory%s: too many arguments.\n", YELLOW, RESET)
+		return
+	}
+
+	flag := ""
+
+	if len(args) == 1 {
+		if args[0] != "-t" && args[0] != "-p" {
+			fmt.Printf("%shistory%s: unknown flag.\n", YELLOW, RESET)
+			return
+		}
+		flag = args[0]
+	}
+
+	var lines []string
+
+	data, err := os.ReadFile(historyPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+			return
+		}
+	} else {
+		content := strings.TrimRight(string(data), "\n")
+		if content != "" {
+			lines = strings.Split(content, "\n")
+		}
+	}
+
+	switch flag {
+		case "-t":
+			fmt.Printf("%stotal%s typed: %d\n", BLUE, RESET, len(lines))
+
+		case "-p":
+			fmt.Printf("%spath%s: %s\n", BLUE, RESET, historyPath)
+			for i, line := range lines {
+				fmt.Printf("%s%d%s> %s\n", GREEN, i + 1, RESET, line)
+			}
+
+		default:
+			if len(lines) == 0 {
+				fmt.Printf("%shistory%s: no history yet.\n", YELLOW, RESET)
+				return
+			}
+			for i, line := range lines {
+				fmt.Printf("%s%d%s> %s\n", GREEN, i + 1, RESET, line)
+			}
+			fmt.Printf("%stotal%s typed: %d\n", BLUE, RESET, len(lines))
 	}
 }
 
 //L
 
 func list(args []string) { //show current dir files
-	if len(args) == 0 {
-		cmd := exec.Command("ls", "-v")
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
+	cmd := exec.Command("ls", args...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
 
-		if err := cmd.Run(); err != nil {
-			fmt.Printf("%sError%s: %q\n", RED, RESET, err)
-			return
-		}
-	}
-
-	if len(args) > 0 {
-		cmd := exec.Command("ls", "-v")
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-
-		if err := cmd.Run(); err != nil {
-			fmt.Printf("%sError%s: %q\n", RED, RESET, err)
-			return
-		}
+	if err := cmd.Run(); err != nil {
+		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+		return
 	}
 }
 
@@ -231,6 +294,17 @@ func nvim(args []string) { //Nvim editor
 	}
 }
 
+func openHistory() { //open with nano the history file
+	cmd := exec.Command("nano", historyPath)
+	cmd.Stdout = os.Stdout
+	cmd.Stdin = os.Stdin
+	cmd.Stderr = os.Stderr
+
+	if err := cmd.Run(); err != nil {
+		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+	}
+}
+
 //P
 
 func pwd() { //where am i?
@@ -240,8 +314,17 @@ func pwd() { //where am i?
 
 //R
 
-func reload() { //for json config
-	loadConfig()
+func resetHistory() { //clear history commands
+	if err := os.Remove(historyPath); err != nil {
+		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+	}
+
+	f, err := os.OpenFile(historyPath, os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
+	}
+
+	defer f.Close()
 }
 
 func runbin1(args []string) { //example: runbin binary
@@ -329,7 +412,7 @@ func rnum(args []string) { //Random number
 	max := 100
 	switch len(args) {
 		case 0:
-			//default
+			//default 0-100
 		case 1:
 			n, err := strconv.Atoi(args[0]) //to int
 
@@ -383,8 +466,8 @@ func runpy(args []string) { //Execute a file.py with python3
 //T
 
 func timecmd() { //Current time
-	hours := time.Now().Format("3 PM")
-	minutes := time.Now().Format("4m")
-	seconds := time.Now().Format("5s")
+	hours := time.Now().Format("03 PM")
+	minutes := time.Now().Format("04")
+	seconds := time.Now().Format("05")
 	fmt.Printf("%sHour%s: %s %sMin%s: %s %sSec%s: %s\n", BLUE, RESET, hours, GREEN, RESET, minutes, MAGENTA, RESET, seconds)
 }

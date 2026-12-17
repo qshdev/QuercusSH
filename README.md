@@ -45,5 +45,28 @@ install -m 755 "bin/<OS>/<ARCH>/qsh" "$HOME/.local/bin/qsh" # Replace OS and ARC
 ## info
 
 *Quercus* give you a friendly, and basic experience, Quercus is perfect if you are a begginer in this world of terminals.
-Type *help* to see the available *built-in* commands in Quercus, but also you can type system commands.
+**built-in** command list:
+
+ - *backdir*
+ - *cat*
+ - *cd*
+ - *clear*
+ - *date*
+ - *echo*
+ - *exe*
+ - *history*
+ - *help*
+ - *hi*
+ - *ls*
+ - *mkdir*
+ - *mod*
+ - *pwd*
+ - *rm*
+ - *rnum*
+ - *showinfo*
+ - *time*
+ - *whoami*
+
+Type *help* to see more info about the *built-in* commands in Quercus, remember also you can type system commands.
+ 
 **DO NOT** type chsh -s qsh in your shell, why?: qsh isn't able to be your start shell for the moment.

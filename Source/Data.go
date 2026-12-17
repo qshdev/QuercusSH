@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 	"bufio"
-	"fmt"
+	"path/filepath"
 )
 
 /*
@@ -30,7 +30,8 @@ var (
 	User string		    // |
 	Hostname string	    //-|
 
-	configPath = fmt.Sprintf("%v/.config/qsh/quercus.json",os.Getenv("HOME")) //json path
+	configPath = filepath.Join(os.Getenv("HOME"), ".config", "qsh", "quercus.json") //json path
+	historyPath = filepath.Join(os.Getenv("HOME"), ".qsh_history") //history file path
 	comd string //for parser
 	input = bufio.NewReader(os.Stdin) //reader
 )
@@ -68,24 +69,27 @@ var helptxt = []commands {
     {"cd", "change the current directory."},
     {"clear", "clear the screen."},
     {"date", "show the actual date and time."},
-    {"echo", "write something in the console in upper case."},
+    {"echo \033[0m-\033[0m\033[34m[\033[0ml = lower, u = upper\033[34m]\033[0m", "write something in the console in upper case."},
     {"exe", "run a binary file."},
     {"exit/^C", "bye bye!"},
+    {"editConfig", "open your json config and set your preferences."},
     {"g++", "compile a C++ file into a binary file."},
     {"gcc", "compile a C file into a binary file."},
     {"help", "show this help."},
+    {"history \033[0m-\033[34m[\033[0mt = total, p = path\033[34m]\033[0m", "show typed command status."},
     {"hi", "a greeting with your name!."},
-    {"ls", "list the files in the current directory."},
+    {"ls \033[0m-\033[34m[\033[0marguments\033[34m]\033[0m", "list the files in the current directory."},
     {"mkdir", "create a new directory."},
-    {"mod", "modify a file with the nano editor."},
+    {"mod/nano", "modify a file with the nano editor."},
     {"neovim", "Open a file with neovim."},
-    {"pwd", "get the path of where you are"},
+    {"openHistory", "Open the history file with nano."},
+    {"pwd", "get the path of where you are."},
     {"reload", "reload and apply the currents settings."},
-    {"rm", "remove a file/directory."},
-    {"rnum", "bring you a random number."},
+    {"rm \033[0m-\033[34m[\033[0my = yes \033[33m(skip confirm)\033[0m\033[34m]\033[0m", "remove a file/directory."},
+    {"rnum \033[34m[\033[0mminimum number\033[34m]\033[0m \033[34m[\033[0mmaximum number\033[34m]\033[0m", "bring you a random number."},
     {"runpy", "run a python file."},
-    {"setuser", "set your username."},
-    {"showinfo", "show the Quercus version."},
+    {"resetHistory", "clear history commands."},
+    {"showinfo", "show the shell info like a neofetch."},
     {"time", "show the current time."},
     {"whoami", "show your username."},
 }
