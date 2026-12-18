@@ -153,7 +153,7 @@ func showinfo() { //Like a neofetch
 	fmt.Printf("          ⢀⣤⠶⢾⣿⡿⠟⣩⣿⣿⣿⣿⠟    %s%sUser%s: %s%s\n", RESET, BLUE, RESET, User, GREEN)
 	fmt.Printf("           ⠤⢤⠀⠀⠰⣿⣿⣿⣿⣋⠁     %s%sQuercus version%s: v0.2.1%s\n", RESET, BLUE, RESET, GREEN)
 	fmt.Printf("            ⡼⢳⡀⠀⠉⠻⠿⠿⠋      %s%sArchitecture%s: %v%s\n", RESET, BLUE, RESET, runtime.GOARCH, GREEN)
-	fmt.Printf("           ⠚⠀⠀⠑⠀⠒⠒⠒        %s%sAt%s: %v\n\n", RESET, BLUE, RESET, time.Now().Format("01-02-2006"))
+	fmt.Printf("           ⠚⠀⠀⠑⠀⠒⠒⠒        %s%sAt%s: %v\n\n", RESET, BLUE, RESET, time.Now().Format("02-01-2006"))
 }
 
 //H

@@ -2,5 +2,4 @@ makeroundedlogo.py
 bin/
 RELEASE.md
 release.sh
-bin/
 dist/

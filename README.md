@@ -15,7 +15,7 @@ Hello everyone!, welcome to *Quercus*, my command-line for Linux, MacOs & Androi
 
 ## Install
 
-**Remember** you can download the bin from QuercusSH/bin/OS/ARCH/qsh if your device is compatible.
+**Remember** you can download the precompilated bin for your system in Releases.
 
 ```bash
 git clone https://github.com/qshdev/QuercusSH
