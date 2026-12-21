@@ -11,20 +11,32 @@
 
 ### Welcome!
 
-Hello everyone!, welcome to *Quercus*, my command-line for Linux, MacOs & Android, made simple, for simple users, enjoy the UX!
+Hello everyone! welcome to *Quercus*, my command-line for Linux, macOS & Android, made simple, for simple users, enjoy the UX!
 
 ## Install
 
-**Remember** you can download the precompilated bin for your system in Releases.
+**Remember** you can download the precompiled bin for your system in Releases.
+
+macOS | Linux | Android :
 
 ```bash
 git clone https://github.com/qshdev/QuercusSH
 cd QuercusSH
 ./install.sh
 ```
+In windows Powershell :
+
+```powershell
+git clone https://github.com/qshdev/QuercusSH
+cd QuercusSH
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
 ### Requirements
-- 64 bits architecture (linux support 32 bits)
-- Linux / MacOs / Android
+
+- git
+- 64 bits architecture (Linux & Windows support 32 bits)
+- Linux / macOS / Android / Windows
 - Supported package managers:
   - apt
   - dnf
@@ -33,8 +45,8 @@ cd QuercusSH
 
 ## info
 
-*Quercus* give you a friendly, and basic experience, Quercus is perfect if you are a begginer in this world of terminals.
-**built-in** command list:
+*Quercus* give you a friendly, and basic experience, Quercus is perfect if you are a beginner in this world of terminals.
+some **built-in** commands list(more in help):
 
  - *backdir*
  - *cat*
