@@ -1,6 +1,6 @@
 # QuercusSH | QSH
 
-<img width="1254" height="1254" alt="logo" src="https://github.com/user-attachments/assets/1c67064d-dfbe-4786-8a58-246c7cae3014" />
+<img width="50" height="50" alt="logo" src="https://github.com/user-attachments/assets/1c67064d-dfbe-4786-8a58-246c7cae3014" />
 
 ### Welcome!
 
