@@ -18,17 +18,22 @@ func splitFlags(args []string) (flags []string, pos []string) { //separate flags
 				pos = append(pos, a)
 				continue
 			}
+
 			if strings.HasPrefix(a, "--") { //long flag: keep as is
 				flags = append(flags, a)
 				continue
 			}
+
 			for _, ch := range a[1:] { //-la -> -l, -a
 				flags = append(flags, "-"+string(ch))
 			}
+
 			continue
 		}
+
 		pos = append(pos, a) //normal arg
 	}
+
 	return flags, pos
 }
 

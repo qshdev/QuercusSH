@@ -27,106 +27,31 @@ func valuate() string {
 	name := strings.ToLower(parts[0])
 	args := parts[1:]
 
-	switch analyze(name) {
-	case "exit", "quit":
+	if name == "exit" || name == "quit" {
+		return name
+	}
 
-	case "backdir", "..": //B
-		backdir()
-
-	case "cat", "showfile", "showall", "show": //C
-		cat(args)
-
-	case "cd", "chdir":
-		cd(args)
-
-	case "clear":
-		clear()
-
-	case "dt", "date": //D
-		date()
-
-	case "echo", "words": //E
-		echo(args)
-
-	case "editConfig":
-		editConfig()
-
-	case "exe", "execute", "runbin", "runbinfile", "bin":
-		runbin1(args)
-	case "./":
+	if strings.HasPrefix(name, "./") || strings.HasPrefix(name, ".\\") {
 		runbin2(comd)
+		return name
+	}
 
-	case "g++", "clang++", "compcpp", "compilecpp", "c++": //G
-		compilecpp(args)
+	if c, ok := commandMap[name]; ok {
+		c.Run(args)
+		return name
+	}
 
-	case "gcc", "clang", "compc", "compilec", "cc":
-		compilec(args)
+	cmd := sysShell(comd)
+	cmd.Stdout = os.Stdout
+	cmd.Stdin = os.Stdin
+	cmd.Stderr = os.Stderr
 
-	case "help": //H
-		help()
-
-	case "typed", "history", "hist":
-		history(args)
-
-	case "hi":
-		if User != "NOUSER" {
-			fmt.Printf("Hello from Quercus, %s!\n", User)
-		} else {
-			fmt.Printf("Hello from Quercus!\n")
-		}
-
-	case "ls", "list": //L
-		list(args)
-
-	case "mkdir", "makedir": //M
-		mkdir(args)
-
-	case "nano", "edit", "openfile", "mod": //N
-		nano(args)
-
-	case "nvim", "neovim", "vim":
-		nvim(args)
-
-	case "open-history", "openhistory": //O
-		openHistory()
-
-	case "pwd", "whereami": //P
-		pwd()
-	case "reload": //R
-		loadConfig()
-
-	case "rm", "remove", "delete", "dl":
-		remove(args)
-
-	case "rnum":
-		rnum(args)
-
-	case "runpy", "python3", "python":
-		runpy(args)
-
-	case "resethistory", "reset-history":
-		resetHistory()
-
-	case "showinfo":
-		showinfo()
-
-	case "time", "tm": //T
-		timecmd()
-
-	case "whoami": //W
-		fmt.Println(User)
-
-	default:
-		cmd := sysShell(comd)
-		cmd.Stdout = os.Stdout
-		cmd.Stdin = os.Stdin
-		cmd.Stderr = os.Stderr
-		if err := cmd.Run(); err != nil {
-			var exitErr *exec.ExitError
-			if !errors.As(err, &exitErr) {
-				fmt.Printf("%sError%s: %q\n", RED, RESET, err)
-			}
+	if err := cmd.Run(); err != nil {
+		var exitErr *exec.ExitError
+		if !errors.As(err, &exitErr) {
+			fmt.Printf("%sError%s: %q\n", RED, RESET, err)
 		}
 	}
+
 	return name
 }

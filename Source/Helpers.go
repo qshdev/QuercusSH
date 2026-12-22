@@ -46,14 +46,6 @@ func sysShell(command string) *exec.Cmd {
 	return exec.Command("sh", "-c", command) //unix, mac ...
 }
 
-func analyze(name string) string { //for ./bin (before you need to write ./ bin with a space between)
-	if strings.HasPrefix(name, "./") {
-		return "./"
-	}
-
-	return name
-}
-
 func tokenize(line string) []string { //for strings idk (this isn't mine)
 	var args []string
 	var b strings.Builder

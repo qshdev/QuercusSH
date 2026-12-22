@@ -46,27 +46,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ## info
 
 *Quercus* give you a friendly, and basic experience, Quercus is perfect if you are a beginner in this world of terminals.
-some **built-in** commands list(more in help):
-
- - *backdir*
- - *cat*
- - *cd*
- - *clear*
- - *date*
- - *echo*
- - *exe*
- - *history*
- - *help*
- - *hi*
- - *ls*
- - *mkdir*
- - *mod*
- - *pwd*
- - *rm*
- - *rnum*
- - *showinfo*
- - *time*
- - *whoami*
+*Quercus* has the 
 
 Type *help* to see more info about the *built-in* commands in Quercus, remember also you can type system commands.
  

@@ -1,7 +1,7 @@
 {
 	"user": "",
 	"hostname": "",
-	"path_color": "GREEN",
-	"user_color": "BLUE",
+	"path_color": "BLUE",
+	"user_color": "GREEN",
 	"input_color": "WHITE"
 }

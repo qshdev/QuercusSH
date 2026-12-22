@@ -2,7 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"math/rand"
 	"os"
 	"strings"
@@ -91,7 +93,7 @@ func cut(p string) string {
 	parts := strings.Split(p, "/")
 
 	if len(parts) > 5 {
-		return parts[0] + "/" + parts[1] + "/…/" +
+		return parts[0] + "/" + parts[1] + "/.../" +
 			parts[len(parts)-2] + "/" + parts[len(parts)-1]
 	}
 
@@ -104,6 +106,10 @@ func lineinput() string {
 	linecmd, err := input.ReadString('\n')
 
 	if err != nil {
+		if errors.Is(err, io.EOF) {
+			fmt.Println()
+			return "exit"
+		}
 		fmt.Printf("%sError%s: Something went wrong.\n Exiting . . .\n", RED, RESET)
 		return "exit"
 	}

@@ -26,10 +26,6 @@ if ! command -v go >/dev/null 2>&1; then
 	fi
 fi
 
-printf '\033[33mMaking dirs\033[0m. . .\n'
-mkdir -p "$HOME/.config/qsh"
-mkdir -p "$HOME/.local/bin"
-printf 'All files \033[32mdone\033[0m.'
 printf '\033[33mCompiling\033[0m. . .\n'
 
 if ! go build -o "$HOME/.local/bin/qsh" ./Source; then
@@ -38,10 +34,9 @@ if ! go build -o "$HOME/.local/bin/qsh" ./Source; then
 fi
 
 printf '\033[32mSuccess\033[0m!\n'
-printf 'Welcome to Quercus. \033[34mv: 0.2.2\033[0m\n'
+printf 'Welcome to Quercus. \033[34mv: 0.2.3\033[0m\n'
 printf 'Type \033[33mhelp\033[0m to see available built-in commands.\n'
 printf 'Type \033[32mqsh\033[0m in your terminal to start the shell.\n'
-printf '\033[33mNote\033[0m: Customize the shell by editing:\n'
-printf ' - \033[34m~/.config/qsh/quercus.json\033[0m\n'
+printf '\033[33mNote\033[0m: Customize the shell by typing editconfig in qsh.\n'
 printf '\033[34mEnjoy!\033[0m :)\n'
 "$HOME/.local/bin/qsh"
