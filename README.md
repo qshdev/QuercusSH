@@ -46,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ## info
 
 *Quercus* give you a friendly, and basic experience, Quercus is perfect if you are a beginner in this world of terminals.
-*Quercus* has the 
+*Quercus* includes standar Unix built-in commands, plus some extras and editor helpers. Type **help** inside qsh to see the full list.
 
 Type *help* to see more info about the *built-in* commands in Quercus, remember also you can type system commands.
  
