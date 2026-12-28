@@ -1,8 +1,6 @@
 package main
 
 import (
-	"fmt"
-	"os"
 	"os/exec"
 )
 
@@ -37,61 +35,42 @@ var autoEditor = []editorSpec{ //when no flags --
 }
 
 var editorFlags = map[string]editorSpec{
-	"--nvim":      editorSpec{names: []string{"nvim"}},
-	"--vim":       editorSpec{names: []string{"vim"}},
-	"--vi":        editorSpec{names: []string{"vi"}},
-	"--nano":      editorSpec{names: []string{"nano"}},
-	"--micro":     editorSpec{names: []string{"micro"}},
-	"--helix":     editorSpec{names: []string{"hx", "helix"}},
-	"--hx":        editorSpec{names: []string{"hx", "helix"}},
-	"--code":      editorSpec{names: []string{"code", "code-insiders"}, args: []string{"-w"}},
-	"--codium":    editorSpec{names: []string{"codium"}, args: []string{"-w"}},
-	"--zed":       editorSpec{names: []string{"zed"}, args: []string{"--wait"}},
-	"--subl":      editorSpec{names: []string{"subl"}, args: []string{"-w"}},
-	"--emacs":     editorSpec{names: []string{"emacs"}},
-	"--notepad":   editorSpec{names: []string{"notepad"}},
-	"--notepadpp": editorSpec{names: []string{"notepad++"}},
-	"--kate":      editorSpec{names: []string{"kate"}},
-	"--gedit":     editorSpec{names: []string{"gedit"}},
-	"--geany":     editorSpec{names: []string{"geany"}},
-	"--mousepad":  editorSpec{names: []string{"mousepad"}},
-	"--leafpad":   editorSpec{names: []string{"leafpad"}},
+	"--nvim":      {names: []string{"nvim"}},
+	"--vim":       {names: []string{"vim"}},
+	"--vi":        {names: []string{"vi"}},
+	"--nano":      {names: []string{"nano"}},
+	"--micro":     {names: []string{"micro"}},
+	"--helix":     {names: []string{"hx", "helix"}},
+	"--hx":        {names: []string{"hx", "helix"}},
+	"--code":      {names: []string{"code", "code-insiders"}, args: []string{"-w"}},
+	"--codium":    {names: []string{"codium"}, args: []string{"-w"}},
+	"--zed":       {names: []string{"zed"}, args: []string{"--wait"}},
+	"--subl":      {names: []string{"subl"}, args: []string{"-w"}},
+	"--emacs":     {names: []string{"emacs"}},
+	"--notepad":   {names: []string{"notepad"}},
+	"--notepadpp": {names: []string{"notepad++"}},
+	"--kate":      {names: []string{"kate"}},
+	"--gedit":     {names: []string{"gedit"}},
+	"--geany":     {names: []string{"geany"}},
+	"--mousepad":  {names: []string{"mousepad"}},
+	"--leafpad":   {names: []string{"leafpad"}},
 }
 
-func runEditor(spec editorSpec, file []string) bool {
-	var bin string
+func (sh *Shell) runEditor(spec editorSpec, files []string) bool { //false if not installed
 	for _, n := range spec.names {
-		if p, err := exec.LookPath(n); err == nil {
-			bin = p
-			break
+		if bin, err := exec.LookPath(n); err == nil {
+			args := append([]string{}, spec.args...)
+			sh.runProgram(bin, append(args, files...)...)
+			return true
 		}
 	}
 
-	if bin == "" {
-		return false //not installed
-	}
-
-	args := append([]string{}, spec.args...)
-	args = append(args, file...)
-
-	cmd := exec.Command(bin, args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stdin = os.Stdin
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		fmt.Printf("%sError%s: %q\n", RED, RESET, err)
-	}
-
-	return true //after all
+	return false
 }
 
-func openEditor(files ...string) bool {
-	if len(files) == 0 {
-		return false
-	}
-
+func (sh *Shell) openEditor(files ...string) bool { //first installed editor
 	for _, spec := range autoEditor {
-		if runEditor(spec, files) {
+		if sh.runEditor(spec, files) {
 			return true
 		}
 	}

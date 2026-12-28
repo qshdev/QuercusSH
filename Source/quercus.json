@@ -3,5 +3,8 @@
 	"hostname": "",
 	"path_color": "BLUE",
 	"user_color": "GREEN",
-	"input_color": "WHITE"
+	"input_color": "WHITE",
+	"aliases": {
+		"ll": "ls -la"
+	}
 }

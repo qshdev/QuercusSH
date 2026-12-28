@@ -51,7 +51,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "${GREEN}Success${RESET}!"
-Write-Host "Welcome to Quercus. ${BLUE}v: 0.2.3${RESET}"
+$version = & "$binDir\qsh.exe" --version
+Write-Host "Welcome to Quercus. ${BLUE}$version${RESET}"
 Write-Host "Type ${YELLOW}help${RESET} to see available built-in commands."
 Write-Host "Type ${GREEN}qsh${RESET} in your terminal to start the shell."
 Write-Host "${YELLOW}Note${RESET}: Customize the shell by typing editconfig in qsh."

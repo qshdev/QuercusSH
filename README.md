@@ -28,6 +28,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ### Requirements
 
 - git
+- Go 1.23 or newer (the installer gets it for you)
 - 64 bits architecture (Linux & Windows support 32 bits)
 - Linux / macOS / Android / Windows
 - Supported package managers:
@@ -40,6 +41,17 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 *Quercus* give you a friendly, and basic experience, Quercus is perfect if you are a beginner in this world of terminals.
 *Quercus* includes standar Unix built-in commands, plus some extras and editor helpers. Type **help** inside qsh to see the full list.
+
+### Extras
+
+- Up & down arrows for history, left & right to move in the line.
+- Your own aliases: type `editconfig` and add `"aliases": {"ll": "ls -la"}`.
+- If a command fails, its number is in the prompt: `[~] 1 λ`.
+- `~`, `$VAR`, `$(command)` and `*.txt` work in built-in commands too.
+- `cd -` goes to the last directory, `export NAME=value` creates a variable.
+- `&&`, `||`, `;`, `|` and `>` work like in other shells.
+- **Ctrl+C** stops the running program, **Ctrl+D** closes qsh.
+- `qsh -c "command"` runs one command.
 
 Type *help* to see more info about the *built-in* commands in Quercus, remember also you can type system commands.
  
