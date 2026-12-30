@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -10,42 +11,28 @@ import (
 */
 
 func SplitFlags(args []string) (flags []string, pos []string) { //separate flags from normal args
-	for i, a := range args { //walk every arg
-		if a == "--" { //the rest is normal
+	for i, a := range args {
+		_, notNumber := strconv.Atoi(a) //-5 isn't a flag
+
+		switch {
+		case a == "--": //the rest is normal
 			return flags, append(pos, args[i+1:]...)
+		case len(a) < 2 || a[0] != '-' || notNumber == nil:
+			pos = append(pos, a)
+		case strings.HasPrefix(a, "--"): //long flag: keep as is
+			flags = append(flags, a)
+		default:
+			for _, letter := range a[1:] { //-la -> -l, -a
+				flags = append(flags, "-"+string(letter))
+			}
 		}
-
-		if strings.HasPrefix(a, "-") && len(a) > 1 { //looks like a flag
-			if _, err := strconv.Atoi(a); err == nil { //negative isn't a flag
-				pos = append(pos, a)
-				continue
-			}
-
-			if strings.HasPrefix(a, "--") { //long flag: keep as is
-				flags = append(flags, a)
-				continue
-			}
-
-			for _, ch := range a[1:] { //-la -> -l, -a
-				flags = append(flags, "-"+string(ch))
-			}
-
-			continue
-		}
-
-		pos = append(pos, a) //normal arg
 	}
 
 	return flags, pos
 }
 
-func HasFlag(flags []string, f string) bool { //true if f is in list
-	for _, x := range flags { //wlk flags
-		if x == f {
-			return true
-		}
-	}
-	return false
+func HasFlag(flags []string, f string) bool {
+	return slices.Contains(flags, f)
 }
 
 func UnknownFlag(flags []string, known ...string) string { //"" = all ok

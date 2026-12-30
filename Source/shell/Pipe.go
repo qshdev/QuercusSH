@@ -12,25 +12,33 @@ import (
 	PIPE: history | wc -> qsh --own 'history ' | wc
 */
 
-func (sh *Shell) runWithPipe(command, pipe string) {
-	words, err := parser.RawWords(command)
+func (sh *Shell) runWithPipe(step *parser.Step, c *Command) {
+	if c == nil {
+		c = &Command{} //isn't ours
+	}
+	command := step.Command
+	after, script := pipeToExtend(step.After)
 
-	if err == nil && len(words) > 0 {
-		c, builtin := sh.lookup[strings.ToLower(words[0])]
-
-		switch {
-		case builtin && c.Name == "rm": //the system one doesn't protect anything
-			if flags, _ := parser.SplitFlags(words); !parser.HasFlag(flags, "-y") && !sh.Confirm() {
-				sh.Status = 1
-				return
-			}
-			command = ownCommand(strings.Replace(command, words[0], "rm -y", 1)) //we asked here
-		case builtin && !inSystem(words[0]):
-			command = ownCommand(command)
+	switch {
+	case c.Name == "rm": //the system one doesn't protect anything
+		if !parser.HasFlag(step.Flags(), "-y") && !sh.Confirm() {
+			sh.Status = 1
+			return
 		}
+		command = ownCommand(step.Rename("rm -y")) //we asked here
+
+	case c.Name == "echo" && script: //every sh reads \n in its own way
+		command = ownCommand(step.Rename("echo -o"))
+
+	case c.Name != "" && !inSystem(step.Name()):
+		command = ownCommand(command)
 	}
 
-	sh.runSystem(command + pipe)
+	if step.Command == "" { //( ... ), or only > file
+		sh.runSystem(step.Text)
+		return
+	}
+	sh.runSystem(step.Before + command + after)
 }
 
 func ownCommand(command string) string { //the same line, but qsh runs it

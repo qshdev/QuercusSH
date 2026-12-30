@@ -6,32 +6,23 @@ import (
 	"strconv"
 	"strings"
 
-	"quercus/Source/parser"
 	"quercus/Source/system"
 )
 
 /*
-	VARIABLES: $VAR ${VAR} $? $(command)
+	VARIABLES: $NAME $? $(command)
 */
 
-func (sh *Shell) valueOf(raw string) string {
-	switch {
-	case raw == "$?":
+func (sh *Shell) valueOf(name string) string {
+	switch name {
+	case "?":
 		return strconv.Itoa(sh.Status)
-	case raw[0] == '`':
-		return sh.capture(raw[1 : len(raw)-1])
-	case strings.HasPrefix(raw, "$((") && !system.IsWindows: //math
-		return sh.capture("echo " + raw)
-	case strings.HasPrefix(raw, "$("):
-		return sh.capture(raw[2 : len(raw)-1])
-	}
-
-	name := strings.Trim(raw[1:], "{}")
-	if !parser.IsName(name) { //${VAR:-other}
-		return sh.capture(`echo "` + raw + `"`)
-	}
-
-	if name == "HOME" {
+	case "$":
+		return strconv.Itoa(os.Getpid())
+	case "PWD": //where *.txt looks, it must be the real one
+		wd, _ := os.Getwd()
+		return wd
+	case "HOME":
 		return system.HomeDir()
 	}
 	return os.Getenv(name)

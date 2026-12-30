@@ -12,13 +12,11 @@ import (
 func remove(sh *shell.Shell, args []string) { //Remove dirs/files
 	flags, pos := parser.SplitFlags(args)
 
-	if f := parser.UnknownFlag(flags, "-y", "-r", "-R", "-f"); f != "" { //-r does nothing
-		sh.PrintUsage("rm", fmt.Sprintf("unknown flag %q.", f))
+	if !knowsFlags(sh, "rm", flags, "-y", "-r", "-R", "-f") { //-r does nothing
 		return
 	}
 
-	if len(pos) == 0 {
-		sh.PrintUsage("rm", "not enough arguments.")
+	if !hasArgs(sh, "rm", pos) {
 		return
 	}
 

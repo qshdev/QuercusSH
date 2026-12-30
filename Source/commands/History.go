@@ -17,8 +17,7 @@ func showHistory(sh *shell.Shell, args []string) { //Show recent history & total
 		return
 	}
 
-	if f := parser.UnknownFlag(flags, "-t", "-p"); f != "" {
-		sh.PrintUsage("history", fmt.Sprintf("unknown flag %q.", f))
+	if !knowsFlags(sh, "history", flags, "-t", "-p") {
 		return
 	}
 

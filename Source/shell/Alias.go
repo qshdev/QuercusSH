@@ -1,7 +1,7 @@
 package shell
 
 import (
-	"strings"
+	"slices"
 
 	"quercus/Source/parser"
 )
@@ -11,27 +11,18 @@ import (
 */
 
 func (sh *Shell) replaceAliases(line string) string { //ll && pwd -> ls -la && pwd
-	out := ""
-
-	for line != "" {
-		step, op, rest := parser.SplitFirst(line)
-		out += sh.replaceAlias(step) + op
-		line = rest
+	steps, err := parser.Split(line)
+	if err != nil {
+		return line
 	}
 
-	return out
-}
-
-func (sh *Shell) replaceAlias(step string) string {
-	words := strings.Fields(step)
-	if len(words) == 0 {
-		return step
+	for _, step := range slices.Backward(steps) { //from the end, the start doesn't move
+		name := step.Name()
+		if text, ok := sh.Aliases[name]; ok {
+			at := step.Start + len(step.Before)
+			line = line[:at] + step.Rename(text) + line[at+len(step.Command):]
+		}
 	}
 
-	text, ok := sh.Aliases[words[0]]
-	if !ok {
-		return step
-	}
-
-	return strings.Replace(step, words[0], text, 1) //only the first word
+	return line
 }

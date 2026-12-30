@@ -11,17 +11,7 @@ import (
 	"quercus/Source/terminal"
 )
 
-const version = "0.4.0"
-
-const usage = `Usage: qsh [OPTION]... [SCRIPT [ARGUMENT]...]
-
-Options:
-  -c COMMAND     run a command and exit
-  -l, --login    start shell, it reads your profile
-  -i             ask for commands, even without a terminal
-  -v, --version  show the version
-  -h, --help     show this help
-`
+const version = "0.4.1"
 
 func main() {
 	system.AnswerProfile()
@@ -29,12 +19,12 @@ func main() {
 
 	switch {
 	case err != nil:
-		fmt.Fprintf(os.Stderr, "qsh: %v\n%s", err, usage)
+		fmt.Fprintf(os.Stderr, "qsh: %v\n%s", err, opt.usage)
 		os.Exit(2)
 	case opt.version:
 		fmt.Println("qsh v" + version)
 	case opt.help:
-		fmt.Print(usage)
+		fmt.Print(opt.usage)
 	default:
 		os.Exit(start(opt))
 	}
@@ -52,14 +42,14 @@ func start(opt options) (status int) {
 	}
 
 	switch {
-	case opt.own != nil:
+	case opt.own:
 		sh := newShell()
 		sh.HandleSignals()
-		sh.RunText(*opt.own)
+		sh.RunText(opt.rest[0])
 		return sh.Status
 
-	case opt.command != nil:
-		return newShell().RunScript(*opt.command, opt.rest)
+	case opt.command:
+		return newShell().RunScript(opt.rest[0], opt.rest[1:])
 
 	case len(opt.rest) > 0: //scripts are for sh
 		return system.BecomeSh(opt.rest...)

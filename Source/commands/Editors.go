@@ -79,14 +79,6 @@ func openEditor(sh *shell.Shell, files ...string) bool { //first installed edito
 	Commands that open an editor
 */
 
-func nano(sh *shell.Shell, args []string) { //Nano editor
-	sh.RunProgram("nano", args...)
-}
-
-func nvim(sh *shell.Shell, args []string) { //Nvim editor
-	sh.RunProgram(system.FirstInstalled("nvim", "vim"), args...)
-}
-
 func editConfig(sh *shell.Shell, _ []string) { //open json config & apply changes
 	if openEditor(sh, sh.ConfigPath) {
 		sh.LoadConfig()
@@ -100,8 +92,7 @@ func openHistory(sh *shell.Shell, _ []string) { //open history file with availab
 func openFile(sh *shell.Shell, args []string) {
 	flags, files := parser.SplitFlags(args)
 
-	if len(files) == 0 {
-		sh.PrintUsage("openfile", "not enough arguments.")
+	if !hasArgs(sh, "openfile", files) {
 		return
 	}
 

@@ -26,20 +26,12 @@ func AddHistory(path, line string) { //write typed command in history file
 
 func ReadHistory(path string) ([]string, error) { //no file = no history
 	data, err := os.ReadFile(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
+	if err != nil && !os.IsNotExist(err) {
 		return nil, err
 	}
 
-	var lines []string
-	for _, line := range strings.Split(string(data), "\n") {
-		if line != "" {
-			lines = append(lines, line)
-		}
-	}
-	return lines, nil
+	isEnd := func(c rune) bool { return c == '\n' }
+	return strings.FieldsFunc(string(data), isEnd), nil //without empty lines
 }
 
 func ClearHistory(path string) error {

@@ -13,10 +13,11 @@ import (
 */
 
 type Editor struct {
-	term  *term.Terminal
-	keys  *keyReader
-	mu    sync.Mutex
-	saved *term.State //normal terminal, to restore it
+	term    *term.Terminal
+	keys    *keyReader
+	history *History
+	mu      sync.Mutex
+	saved   *term.State //normal terminal, to restore it
 }
 
 type terminalIO struct {
@@ -29,11 +30,14 @@ func NewEditor(history *History) *Editor { //nil if no terminal
 		return nil
 	}
 
-	keys := &keyReader{in: os.Stdin}
-	t := term.NewTerminal(terminalIO{keys, os.Stdout}, "")
-	t.History = history
+	ed := &Editor{keys: &keyReader{in: os.Stdin}, history: history}
+	ed.reset()
+	return ed
+}
 
-	return &Editor{term: t, keys: keys}
+func (ed *Editor) reset() {
+	ed.term = term.NewTerminal(terminalIO{ed.keys, os.Stdout}, "")
+	ed.term.History = ed.history
 }
 
 func IsInput() bool { //false in echo ls | qsh
@@ -58,6 +62,9 @@ func (ed *Editor) Read(prompt string) (line string, interrupted bool, err error)
 
 	ed.keys.interrupted = false
 	line, err = ed.term.ReadLine()
+	if err == io.EOF { //or it reads the same ^D again
+		ed.reset()
+	}
 	return line, ed.keys.interrupted, err
 }
 

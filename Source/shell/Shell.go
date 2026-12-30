@@ -91,17 +91,16 @@ func (sh *Shell) Run() { //Main bucle
 
 func (sh *Shell) readLine() string {
 	line, _, err := sh.ask(sh.prompt())
-
-	if err != nil {
-		if errors.Is(err, io.EOF) {
-			fmt.Println()
-			return "exit"
-		}
-		fmt.Printf("%s: Something went wrong.\n Exiting . . .\n", color.Paint(color.RED, "Error"))
-		return "exit"
+	if err == nil {
+		return line
 	}
 
-	return line
+	if errors.Is(err, io.EOF) {
+		fmt.Println()
+	} else {
+		fmt.Printf("%s: Something went wrong.\n Exiting . . .\n", color.Paint(color.RED, "Error"))
+	}
+	return "exit"
 }
 
 func (sh *Shell) ask(prompt string) (line string, interrupted bool, err error) {
@@ -112,14 +111,14 @@ func (sh *Shell) ask(prompt string) (line string, interrupted bool, err error) {
 		line, err = sh.in.ReadString('\n')
 	}
 
-	return strings.TrimSpace(line), interrupted, err
+	return strings.TrimRight(line, "\r\n"), interrupted, err
 }
 
 func (sh *Shell) Confirm() bool { //^C, ^D = no
 	for {
 		answer, interrupted, err := sh.ask("Are you sure? y|n: ")
 
-		switch strings.ToLower(answer) {
+		switch strings.ToLower(strings.TrimSpace(answer)) {
 		case "y", "yes":
 			return true
 		case "n", "no":
@@ -142,12 +141,14 @@ func (sh *Shell) execute(line string) {
 		return
 	}
 
+	sh.interrupted = false
+
+	if script := parser.OpenScript(line); script != nil { //ls \
+		sh.Extend(script)
+		return
+	}
+
 	config.AddHistory(sh.HistoryPath, line)
 	sh.Recent = append(sh.Recent, line)
-	sh.interrupted = false
 	sh.RunText(line)
-}
-
-func (sh *Shell) RunText(line string) { //ready to run
-	sh.runLine(sh.replaceAliases(parser.StripComment(line)))
 }

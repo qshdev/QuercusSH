@@ -4,24 +4,33 @@ import (
 	"strings"
 
 	"quercus/Source/parser"
-	"quercus/Source/system"
 )
 
 /*
 	STEPS: cd a && ls -> first "cd a", then "ls"
 */
 
-func (sh *Shell) runLine(line string) {
-	for !sh.Done && !sh.interrupted && strings.TrimSpace(line) != "" {
-		step, op, rest := parser.SplitFirst(line)
+func (sh *Shell) RunText(line string) {
+	line = sh.replaceAliases(line)
 
-		if strings.TrimSpace(step) == "" || parser.IsCompound(step) {
-			sh.runSystem(line) //all to sh
+	steps, err := parser.Split(line)
+	if err != nil { //sh says what is wrong
+		sh.runSystem(line)
+		return
+	}
+
+	for _, step := range steps {
+		if sh.Done || sh.interrupted {
 			return
 		}
-
-		sh.runStep(step)
-		line = sh.skipSteps(op, rest)
+		if sh.mustSkip(step.Op) {
+			continue
+		}
+		if step.ForSh {
+			sh.runSystem(step.Rest)
+			return
+		}
+		sh.runStep(&step)
 	}
 }
 
@@ -29,56 +38,27 @@ func (sh *Shell) mustSkip(op string) bool {
 	return op == "&&" && sh.Status != 0 || op == "||" && sh.Status == 0
 }
 
-func (sh *Shell) skipSteps(op, rest string) string { //return what is left to run
-	for sh.mustSkip(op) {
-		step, nextOp, nextRest := parser.SplitFirst(rest)
+func (sh *Shell) runStep(step *parser.Step) { //one command
+	name := strings.ToLower(step.Name())
+	c := sh.lookup[name] //nil = isn't ours
+	local := strings.HasPrefix(name, "./") || strings.HasPrefix(name, `.\`)
 
-		if parser.IsCompound(step) { //sh knows where it ends
-			sh.skipInSystem(op, rest)
-			return ""
-		}
-
-		op, rest = nextOp, nextRest
-	}
-
-	return rest
-}
-
-func (sh *Shell) skipInSystem(op, rest string) {
-	if system.IsWindows { //only in unix
-		return
-	}
-
-	if op == "&&" {
-		sh.runSystem("false && " + rest)
-	} else {
-		sh.runSystem("true || " + rest)
+	switch {
+	case !step.IsAlone():
+		sh.runWithPipe(step, c)
+	case c != nil || local || step.IsAssignment():
+		sh.runOwn(step, c)
+	default:
+		sh.runSystem(step.Text)
 	}
 }
 
-func (sh *Shell) runStep(step string) { //one command
-	raw, err := parser.RawWords(step)
-	if err != nil {
-		sh.PrintUsage("qsh", err.Error()+".")
-		return
-	}
-
-	name := strings.ToLower(raw[0])
-	c, builtin := sh.lookup[name]
-
-	if ours, pipe := parser.SplitPipe(step); pipe != "" {
-		sh.runWithPipe(ours, pipe)
-		return
-	}
-
-	local := strings.HasPrefix(name, "./") || strings.HasPrefix(name, ".\\")
-
-	if !builtin && !local && !parser.OnlyAssignments(raw) {
-		sh.runSystem(step)
-		return
-	}
-
-	args, err := parser.Words(step, sh.valueOf, builtin && c.Special)
+func (sh *Shell) runOwn(step *parser.Step, c *Command) {
+	args, err := step.Words(parser.Values{
+		Variable: sh.valueOf,
+		Output:   sh.capture,
+		Special:  c != nil && c.Special,
+	})
 	if err != nil {
 		sh.PrintUsage("qsh", err.Error()+".")
 		return
@@ -91,13 +71,13 @@ func (sh *Shell) runStep(step string) { //one command
 	sh.Status = 0
 
 	switch {
-	case builtin && len(args) > 1 && args[1] == "--help":
-		c.printHelp()
-	case builtin:
-		c.Run(sh, args[1:])
-	case local:
+	case step.IsAssignment(): //NAME=value
+		sh.lookup["export"].Run(sh, args)
+	case c == nil: // ./program
 		sh.RunProgram(args[0], args[1:]...)
+	case len(args) > 1 && args[1] == "--help":
+		c.printHelp()
 	default:
-		sh.lookup["export"].Run(sh, args) //NAME=value
+		c.Run(sh, args[1:])
 	}
 }

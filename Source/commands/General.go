@@ -11,6 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/ncruces/go-strftime"
+
 	"quercus/Source/color"
 	"quercus/Source/parser"
 	"quercus/Source/shell"
@@ -72,7 +74,7 @@ func whoami(sh *shell.Shell, _ []string) {
 
 func date(sh *shell.Shell, args []string) { //Date bruh
 	if len(args) == 1 && strings.HasPrefix(args[0], "+") && !system.IsInstalled("date") { //windows
-		fmt.Println(formatDate(args[0][1:], system.LocalTime(time.Now())))
+		fmt.Println(strftime.Format(args[0][1:], system.LocalTime(time.Now())))
 		return
 	}
 
@@ -86,10 +88,10 @@ func date(sh *shell.Shell, args []string) { //Date bruh
 
 func timecmd(sh *shell.Shell, _ []string) { //Current time
 	now := system.LocalTime(time.Now())
-	hours := now.Format("03 PM")
-	minutes := now.Format("04")
-	seconds := now.Format("05")
-	fmt.Printf("%sHour%s: %s %sMin%s: %s %sSec%s: %s\n", color.BLUE, color.RESET, hours, color.GREEN, color.RESET, minutes, color.MAGENTA, color.RESET, seconds)
+	fmt.Printf("%s: %s %s: %s %s: %s\n",
+		color.Paint(color.BLUE, "Hour"), now.Format("03 PM"),
+		color.Paint(color.GREEN, "Min"), now.Format("04"),
+		color.Paint(color.MAGENTA, "Sec"), now.Format("05"))
 }
 
 func echo(sh *shell.Shell, args []string) { //Print & count characters
@@ -150,7 +152,7 @@ func rnum(sh *shell.Shell, args []string) { //Random number
 		return
 	}
 
-	fmt.Printf("%sNumber%s: %d\n", color.YELLOW, color.RESET, low+rand.Intn(size))
+	fmt.Printf("%s: %d\n", color.Paint(color.YELLOW, "Number"), low+rand.Intn(size))
 }
 
 func clearScreen(sh *shell.Shell, _ []string) { //clear terminal/screen
@@ -181,8 +183,7 @@ func export(sh *shell.Shell, args []string) { //export NAME=value
 }
 
 func unset(sh *shell.Shell, args []string) { //unset NAME
-	if len(args) == 0 {
-		sh.PrintUsage("unset", "not enough arguments.")
+	if !hasArgs(sh, "unset", args) {
 		return
 	}
 

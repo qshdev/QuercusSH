@@ -14,27 +14,14 @@ typedef struct {  //a go string
   size_t size;
 } Text;
 
-typedef struct {  //a rust text, give it back with qsh_free
-  char* start;
-  size_t size;
-  size_t space;
-} Buffer;
-
-typedef struct {
-  size_t end;
-  size_t rest;
-} Step;
-
-Step qsh_first_step(Text line);
-size_t qsh_pipe_start(Text step);
-size_t qsh_comment_start(Text line);
-bool qsh_is_compound(Text step);
-ptrdiff_t qsh_variable_size(Text text);
-
-Buffer qsh_find_files(Text pattern);
-void qsh_free(Buffer buffer);
+typedef struct Script Script;  //only rust looks inside
 
 bool qsh_is_protected(Text path, Text home);
 int32_t qsh_remove(Text path);
+
+Script* qsh_script_open(Text line);
+bool qsh_script_add(Script* script, Text line);
+Text qsh_script_text(const Script* script);
+void qsh_script_close(Script* script);
 
 #endif  //QUERCUS_NATIVE_RUST_H_

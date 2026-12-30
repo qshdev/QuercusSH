@@ -19,34 +19,25 @@ func backdir(sh *shell.Shell, _ []string) { //Same to ".."
 }
 
 func cd(sh *shell.Shell, args []string) { //Change Directory
-	if len(args) > 1 {
+	switch {
+	case len(args) > 1:
 		sh.PrintUsage("cd", "too many arguments.")
-		return
+	case len(args) == 0:
+		changeDir(sh, system.HomeDir())
+	case args[0] == "-":
+		lastDir(sh)
+	default:
+		changeDir(sh, args[0])
 	}
+}
 
-	if len(args) == 0 {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			sh.PrintError(err)
-			return
-		}
-		changeDir(sh, home)
-		return
+func lastDir(sh *shell.Shell) { //cd -
+	old := os.Getenv("OLDPWD")
+	if old == "" {
+		sh.PrintUsage("cd", "no previous directory yet.")
+	} else if changeDir(sh, old) {
+		fmt.Println(old)
 	}
-
-	if args[0] == "-" { //the last one
-		old := os.Getenv("OLDPWD")
-		if old == "" {
-			sh.PrintUsage("cd", "no previous directory yet.")
-			return
-		}
-		if changeDir(sh, old) {
-			fmt.Println(old)
-		}
-		return
-	}
-
-	changeDir(sh, args[0])
 }
 
 func changeDir(sh *shell.Shell, dir string) bool {
@@ -81,8 +72,7 @@ func list(sh *shell.Shell, args []string) { //show current dir files
 		return
 	}
 
-	if f := parser.UnknownFlag(flags, "-l", "-a", "-A", "-h", "-1"); f != "" { //windows: we show all of this
-		sh.PrintUsage("ls", fmt.Sprintf("unknown flag %q.", f))
+	if !knowsFlags(sh, "ls", flags, "-l", "-a", "-A", "-h", "-1") { //windows: we show all of this
 		return
 	}
 
@@ -122,8 +112,7 @@ func fileLine(info os.FileInfo, name string) string { //3kb Dec 12:30 name
 }
 
 func cat(sh *shell.Shell, args []string) { //Show file content
-	if len(args) == 0 {
-		sh.PrintUsage("cat", "not enough arguments.")
+	if !hasArgs(sh, "cat", args) {
 		return
 	}
 
@@ -148,13 +137,11 @@ func cat(sh *shell.Shell, args []string) { //Show file content
 
 func mkdir(sh *shell.Shell, args []string) { //make directory
 	flags, pos := parser.SplitFlags(args)
-	if len(pos) == 0 {
-		sh.PrintUsage("mkdir", "not enough arguments.")
+	if !hasArgs(sh, "mkdir", pos) {
 		return
 	}
 
-	if f := parser.UnknownFlag(flags, "-p"); f != "" {
-		sh.PrintUsage("mkdir", fmt.Sprintf("unknown flag %q.", f))
+	if !knowsFlags(sh, "mkdir", flags, "-p") {
 		return
 	}
 
@@ -170,15 +157,12 @@ func mkdir(sh *shell.Shell, args []string) { //make directory
 	}
 }
 
-func humanSize(n int64) string { //b, kb, mb, gb, rounded
-	switch {
-	case n >= 1<<30:
-		return fmt.Sprintf("%dgb", n>>30)
-	case n >= 1<<20:
-		return fmt.Sprintf("%dmb", n>>20)
-	case n >= 1<<10:
-		return fmt.Sprintf("%dkb", n>>10)
-	default:
-		return fmt.Sprintf("%db", n)
+func humanSize(size int64) string { //b, kb, mb, gb, rounded
+	units := []string{"b", "kb", "mb", "gb"}
+	unit := 0
+	for size >= 1024 && unit < 3 {
+		size /= 1024
+		unit++
 	}
+	return fmt.Sprint(size, units[unit])
 }

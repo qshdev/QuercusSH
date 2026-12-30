@@ -22,27 +22,25 @@ func (sh *Shell) RunScript(text string, args []string) (status int) {
 }
 
 func (sh *Shell) hasOwn(text string) bool { //history, help, your aliases ...
-	line := parser.StripComment(text)
+	steps, err := parser.Split(text)
+	if err != nil {
+		return false
+	}
 
-	for line != "" {
-		step, _, rest := parser.SplitFirst(line)
-		if parser.IsCompound(step) {
+	for _, step := range steps {
+		if step.ForSh {
 			return false
 		}
-
-		command, _ := parser.SplitPipe(step)
-		words, err := parser.RawWords(command)
-		if err == nil && len(words) > 0 && sh.isOwn(words) {
+		if sh.isOwn(&step) {
 			return true
 		}
-		line = rest
 	}
 	return false
 }
 
-func (sh *Shell) isOwn(words []string) bool {
-	name := words[0]
-	if inSystem(name) || name == "time" && len(words) > 1 { //time ls is from sh
+func (sh *Shell) isOwn(step *parser.Step) bool {
+	name := step.Name()
+	if inSystem(name) || name == "time" && step.HasArgs() { //time ls is from sh
 		return false
 	}
 

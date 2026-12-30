@@ -2,14 +2,25 @@
 
 #define _GNU_SOURCE
 
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "commands.h"
-#include "names.h"
 #include "output.h"
+
+static int IsFile(const struct dirent* entry) {  //skip . & ..
+  return strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0;
+}
+
+static int ByName(const struct dirent** a, const struct dirent** b) {
+  return strcmp((*a)->d_name, (*b)->d_name);
+}
 
 static int PrintFile(const char* name, const struct stat* info,
                      bool colors) {  //3kb Dec 12:30 name
@@ -39,13 +50,15 @@ static int PrintFile(const char* name, const struct stat* info,
                   slash, reset);
 }
 
-static int PrintAll(const Names* list, int dir, bool colors) {  //0 = ok
-  for (size_t i = 0; i < list->count; i++) {
+static int PrintAll(int dir, struct dirent** files, int count,
+                    bool colors) {  //0 = ok
+  for (int i = 0; i < count; i++) {
+    const char* name = files[i]->d_name;
     struct stat info;
-    if (fstatat(dir, list->names[i], &info, AT_SYMLINK_NOFOLLOW) != 0) {
+    if (fstatat(dir, name, &info, AT_SYMLINK_NOFOLLOW) != 0) {
       continue;  //skip now
     }
-    if (PrintFile(list->names[i], &info, colors) != 0) {
+    if (PrintFile(name, &info, colors) != 0) {
       return -1;
     }
   }
@@ -53,22 +66,26 @@ static int PrintAll(const Names* list, int dir, bool colors) {  //0 = ok
 }
 
 Result QshList(const char* path, bool colors) {
-  DIR* dir = opendir(path);
-  if (!dir) {
+  int dir = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+  if (dir < 0) {
     return (Result){"open", errno};
   }
 
   tzset();  //the zone can change
-  Names list = {0};
   Result result = Ok();
+  struct dirent** files = NULL;
+  int count = scandir(path, &files, IsFile, ByName);
 
-  if (ReadNames(&list, dir) != 0) {
+  if (count < 0) {
     result = (Result){"read", errno};
-  } else if (PrintAll(&list, dirfd(dir), colors) != 0) {
+  } else if (PrintAll(dir, files, count, colors) != 0) {
     result = (Result){"write", errno};
   }
 
-  FreeNames(&list);
-  closedir(dir);
+  for (int i = 0; i < count; i++) {
+    free(files[i]);
+  }
+  free(files);
+  close(dir);
   return result;
 }

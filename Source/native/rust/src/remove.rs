@@ -1,8 +1,9 @@
-use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
+
+use crate::text::as_path;
 
 const INVALID: i32 = 22; //EINVAL
 
@@ -12,7 +13,7 @@ pub fn remove(path: &[u8]) -> i32 {
         return INVALID;
     }
 
-    match remove_one(Path::new(OsStr::from_bytes(path))) {
+    match remove_one(as_path(path)) {
         Ok(()) => 0,
         Err(error) if error.kind() == io::ErrorKind::NotFound => 0, //someone was faster
         Err(error) => error.raw_os_error().unwrap_or(INVALID),
@@ -27,12 +28,14 @@ fn remove_one(path: &Path) -> io::Result<()> {
     }
 }
 
-fn without_slashes(path: &[u8]) -> &[u8] { //link/ is the link
-    let mut short = path;
-    while short.len() > 1 && short.ends_with(b"/") {
-        short = &short[..short.len() - 1];
+fn without_slashes(mut path: &[u8]) -> &[u8] { //link/ is the link
+    while let [start @ .., b'/'] = path {
+        if start.is_empty() { //the root
+            break;
+        }
+        path = start;
     }
-    short
+    path
 }
 
 /*
@@ -47,7 +50,7 @@ pub fn is_protected(path: &Path, home: &Path) -> bool {
         return true;
     }
 
-    let Ok(info) = fs::symlink_metadata(OsStr::from_bytes(short)) else {
+    let Ok(info) = fs::symlink_metadata(as_path(short)) else {
         return false; //it doesn't exist
     };
 
