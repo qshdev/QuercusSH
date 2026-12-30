@@ -25,13 +25,13 @@ func showHistory(sh *shell.Shell, args []string) { //Show recent history & total
 	showTotal := parser.HasFlag(flags, "-t")
 	showPath := parser.HasFlag(flags, "-p")
 
-	lines, err := config.ReadHistory(sh.HistoryPath)
+	total, err := readLines(sh.HistoryPath, false)
 	if err != nil {
 		sh.PrintError(err)
 		return
 	}
 
-	if len(lines) == 0 {
+	if total == 0 {
 		sh.PrintUsage("history", "no history yet.")
 		return
 	}
@@ -41,13 +41,14 @@ func showHistory(sh *shell.Shell, args []string) { //Show recent history & total
 	}
 
 	if !showTotal { //-t is only the total
-		for i, line := range lines {
-			fmt.Printf(" %d %s %s\n", i+1, color.Paint(color.GREEN, ">"), line)
+		if _, err := readLines(sh.HistoryPath, true); err != nil {
+			sh.PrintError(err)
+			return
 		}
 	}
 
 	if showTotal || !showPath {
-		fmt.Printf("%s typed: %d\n", color.Paint(color.BLUE, "total"), len(lines))
+		fmt.Printf("%s typed: %d\n", color.Paint(color.BLUE, "total"), total)
 	}
 }
 

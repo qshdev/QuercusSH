@@ -76,8 +76,13 @@ func pwd(sh *shell.Shell, _ []string) { //where am i?
 func list(sh *shell.Shell, args []string) { //show current dir files
 	flags, dirs := parser.SplitFlags(args)
 
-	if len(flags) > 0 { //ls -la: use the system one
+	if len(flags) > 0 && system.IsInstalled("ls") { //ls -la: use the system one
 		sh.RunProgram("ls", args...)
+		return
+	}
+
+	if f := parser.UnknownFlag(flags, "-l", "-a", "-A", "-h", "-1"); f != "" { //windows: we show all of this
+		sh.PrintUsage("ls", fmt.Sprintf("unknown flag %q.", f))
 		return
 	}
 
@@ -122,13 +127,19 @@ func cat(sh *shell.Shell, args []string) { //Show file content
 		return
 	}
 
-	if strings.HasPrefix(args[0], "-") && len(args[0]) > 1 { //cat -n
+	show := printContent
+
+	if args[0] == "-n" && len(args) > 1 { //with numbers
+		var count counter
+		show = func(path string) error { return printLines(path, &count) }
+		args = args[1:]
+	} else if strings.HasPrefix(args[0], "-") { //cat -A, cat -
 		sh.RunProgram("cat", args...)
 		return
 	}
 
 	for _, path := range args {
-		if err := printContent(path); err != nil {
+		if err := show(path); err != nil {
 			sh.PrintError(err)
 			return
 		}

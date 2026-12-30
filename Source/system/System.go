@@ -3,6 +3,7 @@ package system
 import (
 	"os"
 	"os/exec"
+	"os/user"
 	"runtime"
 )
 
@@ -26,7 +27,15 @@ func UserName() string { //"" if the enviroment has no user
 		name = "USERNAME"
 	}
 
-	return os.Getenv(name)
+	if name := os.Getenv(name); name != "" {
+		return name
+	}
+
+	me, err := user.Current() //nobody told us
+	if err != nil {
+		return ""
+	}
+	return me.Username
 }
 
 func Command(line string) *exec.Cmd { //sh, pwsh or cmd

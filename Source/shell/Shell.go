@@ -73,12 +73,12 @@ func New(version string, commands []Command) *Shell {
 	sh.ConfigPath, sh.HistoryPath = config.Paths()
 	sh.createFiles()
 	sh.LoadConfig()
-	sh.Recent, _ = config.ReadHistory(sh.HistoryPath)
 
 	return sh
 }
 
 func (sh *Shell) Run() { //Main bucle
+	sh.Recent, _ = config.ReadHistory(sh.HistoryPath)
 	sh.editor = terminal.NewEditor(&sh.Recent)
 	sh.interactive.Store(sh.editor != nil)
 

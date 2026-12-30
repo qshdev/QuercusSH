@@ -36,7 +36,7 @@ fn without_slashes(path: &[u8]) -> &[u8] { //link/ is the link
 }
 
 /*
-    PROTECTED: root, home & current dir. We compare the real folder, so links can't trick us
+    PROTECTED: root, home & current dir, links can't trick us
 */
 
 type Id = (u64, u64); //every file has its own

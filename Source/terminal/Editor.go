@@ -25,9 +25,7 @@ type terminalIO struct {
 }
 
 func NewEditor(history *History) *Editor { //nil if no terminal
-	in := term.IsTerminal(int(os.Stdin.Fd()))
-
-	if !in || !IsOutput() || os.Getenv("TERM") == "dumb" {
+	if !IsInput() || !IsOutput() || os.Getenv("TERM") == "dumb" {
 		return nil
 	}
 
@@ -36,6 +34,10 @@ func NewEditor(history *History) *Editor { //nil if no terminal
 	t.History = history
 
 	return &Editor{term: t, keys: keys}
+}
+
+func IsInput() bool { //false in echo ls | qsh
+	return term.IsTerminal(int(os.Stdin.Fd()))
 }
 
 func IsOutput() bool { //false in help > file

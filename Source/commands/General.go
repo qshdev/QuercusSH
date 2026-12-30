@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"math/rand"
 	"os"
-	"os/exec"
 	"runtime"
 	"sort"
 	"strconv"
@@ -72,6 +71,11 @@ func whoami(sh *shell.Shell, _ []string) {
 }
 
 func date(sh *shell.Shell, args []string) { //Date bruh
+	if len(args) == 1 && strings.HasPrefix(args[0], "+") && !system.IsInstalled("date") { //windows
+		fmt.Println(formatDate(args[0][1:], system.LocalTime(time.Now())))
+		return
+	}
+
 	if len(args) > 0 { //date +%Y
 		sh.RunProgram("date", args...)
 		return
@@ -150,13 +154,6 @@ func rnum(sh *shell.Shell, args []string) { //Random number
 }
 
 func clearScreen(sh *shell.Shell, _ []string) { //clear terminal/screen
-	if system.IsWindows {
-		cmd := exec.Command("cmd", "/C", "cls")
-		cmd.Stdout = os.Stdout
-		_ = cmd.Run()
-		return
-	}
-
 	fmt.Print("\033[2J\033[H")
 }
 
@@ -204,6 +201,15 @@ func reload(sh *shell.Shell, _ []string) {
 	sh.LoadConfig()
 }
 
-func exit(sh *shell.Shell, _ []string) {
+func exit(sh *shell.Shell, args []string) { //exit 3
+	if len(args) > 0 {
+		status, err := strconv.Atoi(args[0])
+		if err != nil {
+			sh.PrintUsage("exit", "use a number.")
+			return
+		}
+		sh.Status = status & 255
+	}
+
 	sh.Done = true
 }

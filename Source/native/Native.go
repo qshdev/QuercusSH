@@ -8,13 +8,14 @@ package native
 #cgo linux LDFLAGS: -ldl
 
 #include <stdlib.h>
-#include "Files.h"
-#include "Rust.h"
+#include "commands.h"
+#include "rust.h"
 */
 import "C"
 
 import (
 	"io/fs"
+	"os"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -59,6 +60,20 @@ func IsCompound(step string) bool {
 	return bool(C.qsh_is_compound(text(step)))
 }
 
+func VariableSize(s string) int {
+	return int(C.qsh_variable_size(text(s)))
+}
+
+func FindFiles(pattern string) []string {
+	found := C.qsh_find_files(text(pattern))
+	defer C.qsh_free(found)
+
+	if found.size == 0 {
+		return nil
+	}
+	return strings.Split(C.GoStringN(found.start, C.int(found.size)), "\x00")
+}
+
 func IsProtected(path, home string) bool {
 	return bool(C.qsh_is_protected(text(path), text(home)))
 }
@@ -71,12 +86,26 @@ func Remove(path string) error {
 	C
 */
 
+type Counter = C.Counter //for cat -n
+
 func Cat(path string) error {
-	return withPath(path, func(p *C.char) C.Result { return C.qsh_cat(p) })
+	return withPath(path, func(p *C.char) C.Result { return C.QshCat(p) })
+}
+
+func CatLines(path string, counter *Counter) error {
+	return withPath(path, func(p *C.char) C.Result { return C.QshCatLines(p, counter) })
 }
 
 func List(path string, colors bool) error {
-	return withPath(path, func(p *C.char) C.Result { return C.qsh_list(p, C.bool(colors)) })
+	return withPath(path, func(p *C.char) C.Result { return C.QshList(p, C.bool(colors)) })
+}
+
+func History(path string, print, colors bool) (total int, err error) {
+	var count C.size_t
+	err = withPath(path, func(p *C.char) C.Result {
+		return C.QshHistory(p, C.bool(print), C.bool(colors), &count)
+	})
+	return int(count), err
 }
 
 func withPath(path string, run func(*C.char) C.Result) error {
@@ -88,5 +117,8 @@ func withPath(path string, run func(*C.char) C.Result) error {
 	defer C.free(unsafe.Pointer(cpath))
 
 	result := run(cpath)
+	if syscall.Errno(result.error) == syscall.EPIPE { //history | head: nobody reads
+		os.Exit(128 + int(syscall.SIGPIPE))
+	}
 	return pathError(C.GoString(result.action), path, int(result.error))
 }

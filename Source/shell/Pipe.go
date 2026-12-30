@@ -9,7 +9,7 @@ import (
 )
 
 /*
-	PIPE: history | wc -> qsh -c 'history ' | wc
+	PIPE: history | wc -> qsh --own 'history ' | wc
 */
 
 func (sh *Shell) runWithPipe(command, pipe string) {
@@ -40,9 +40,9 @@ func ownCommand(command string) string { //the same line, but qsh runs it
 	}
 
 	if system.IsWindows { //powershell has other quotes
-		return "& " + windowsQuote(exe) + " -c " + windowsQuote(command) + " "
+		return "& " + windowsQuote(exe) + " --own " + windowsQuote(command) + " "
 	}
-	return quote(exe) + " -c " + quote(command) + " "
+	return quote(exe) + " --own " + quote(command) + " "
 }
 
 func quote(text string) string { //it's -> 'it'\''s'

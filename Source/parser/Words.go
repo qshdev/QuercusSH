@@ -164,6 +164,10 @@ func (l *lexer) variable() error { //$VAR, $(command)
 	return nil
 }
 
+func isCommand(raw string) bool {
+	return raw[0] == '`' || strings.HasPrefix(raw, "$(")
+}
+
 func (l *lexer) finish() { //save the word
 	if l.word.started {
 		if l.valueOf != nil && l.word.glob {

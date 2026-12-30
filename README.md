@@ -32,7 +32,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 go build ./Source     # only Go, works for every system
 ```
 
-*Quercus* is written in Go, with a bit of Rust (the parser & `rm`) and C (`cat` & `ls`). `build.sh` puts all in one binary. Without a Rust or C compiler it uses only Go.
+*Quercus* is written in Go, with a bit of Rust (the parser, `*.txt` & `rm`) and C (`cat`, `ls` & `history`). `build.sh` puts all in one binary. Without a Rust or C compiler it uses only Go.
 
 ### Requirements
 
@@ -46,6 +46,8 @@ go build ./Source     # only Go, works for every system
   - apt
   - dnf
   - pacman
+  - zypper
+  - apk
   - brew
 
 ## info
@@ -53,4 +55,25 @@ go build ./Source     # only Go, works for every system
 *Quercus* give you a friendly, and basic experience, Quercus is perfect if you are a beginner in this world of terminals.
 *Quercus* includes standar Unix built-in commands, plus some extras and editor helpers. Type **help** inside qsh to see the full list.
 Type *help* to see info about the *built-in* commands in Quercus, remember also you can type system commands. 
-**DO NOT** type chsh -s qsh in your shell, why?: qsh isn't able to be your start shell for the moment.
+
+### Use it as your login shell
+
+First put `qsh` in your PATH, the installer does it.
+
+Linux | macOS :
+
+```bash
+echo "$HOME/.local/bin/qsh" | sudo tee -a /etc/shells
+chsh -s "$HOME/.local/bin/qsh"
+```
+
+Android :
+
+```bash
+chsh -s qsh
+```
+
+In windows, add a profile in Windows Terminal with the path of `qsh.exe`.
+
+Open your terminal again and enjoy. *Quercus* reads `/etc/profile` and `~/.profile`, put your variables there.
+To go back, type `chsh -s` with your old shell, like `/bin/bash`, or only `bash` in Termux.

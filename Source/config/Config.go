@@ -66,13 +66,13 @@ func Load(path string) (cfg Config, ok bool) { //false = don't change anything
 
 	if err != nil {
 		if !os.IsNotExist(err) {
-			fmt.Printf("%s: something went wrong while reading config:\n\"%v\"\n", color.Paint(color.YELLOW, "Warn"), err)
+			fmt.Fprintf(os.Stderr, "%s: something went wrong while reading config:\n\"%v\"\n", color.Paint(color.YELLOW, "Warn"), err)
 		}
 		return cfg, false
 	}
 
 	if err := json.Unmarshal(data, &cfg); err != nil {
-		fmt.Printf("%s: json corrupted: %v\n", color.Paint(color.YELLOW, "Warn"), err)
+		fmt.Fprintf(os.Stderr, "%s: json corrupted: %v\n", color.Paint(color.YELLOW, "Warn"), err)
 		return cfg, false
 	}
 

@@ -4,11 +4,14 @@ package commands
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"quercus/Source/color"
+	"quercus/Source/config"
 )
 
 /*
@@ -24,6 +27,56 @@ func printContent(path string) error { //piece by piece, big files are ok
 	defer file.Close()
 	_, err = io.Copy(os.Stdout, file)
 	return err
+}
+
+type counter struct {
+	line   int
+	middle bool //the last file had no \n at the end
+}
+
+func printLines(path string, count *counter) error { //cat -n
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+
+	defer file.Close()
+	in := bufio.NewReader(file)
+	out := bufio.NewWriter(os.Stdout)
+
+	for {
+		line, err := in.ReadString('\n')
+
+		if line != "" {
+			if !count.middle {
+				count.line++
+				fmt.Fprintf(out, "%6d\t", count.line)
+			}
+			_, _ = out.WriteString(line)
+			count.middle = !strings.HasSuffix(line, "\n")
+		}
+
+		if err != nil {
+			_ = out.Flush()
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+	}
+}
+
+func readLines(path string, print bool) (total int, err error) { //history
+	lines, err := config.ReadHistory(path)
+
+	if print {
+		out := bufio.NewWriter(os.Stdout)
+		for i, line := range lines {
+			fmt.Fprintf(out, " %d %s %s\n", i+1, color.Paint(color.GREEN, ">"), line)
+		}
+		_ = out.Flush()
+	}
+	return len(lines), err
 }
 
 func printDir(dir string) error {
@@ -55,7 +108,7 @@ func removePath(path string) error {
 }
 
 /*
-	PROTECTED: root, home & current dir. We compare the real folder, so links can't trick us
+	PROTECTED: root, home & current dir, links can't trick us
 */
 
 func isProtected(path string) bool {

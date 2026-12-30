@@ -13,7 +13,7 @@ func All() []shell.Command {
 		{Name: "help", Desc: "Show this help.", Run: help},
 		{Name: "alias", Desc: "Show your aliases.", Run: showAliases},
 		{Name: "backdir", Aliases: []string{".."}, Desc: "Change directory to the back one.", Run: backdir},
-		{Name: "cat", Aliases: []string{"showfile", "showall", "show"}, Usage: "FILE...", Desc: "Show the content of a file.", Flags: shell.Flags{{"-n, -A ...", "flags of the system cat"}}, Run: cat},
+		{Name: "cat", Aliases: []string{"showfile", "showall", "show"}, Usage: "[-n] FILE...", Desc: "Show the content of a file.", Flags: shell.Flags{{"-n", "number the lines"}, {"-A ...", "flags of the system cat"}}, Run: cat},
 		{Name: "cd", Aliases: []string{"chdir"}, Usage: "[FOLDER]", Desc: "Change the current directory.", Flags: shell.Flags{{"-", "go to the last folder"}}, Run: cd},
 		{Name: "clear", Desc: "Clear the screen.", Run: clearScreen},
 		{Name: "date", Aliases: []string{"dt"}, Usage: "[+FORMAT]", Desc: "Show the actual date and time.", Flags: shell.Flags{{"+FORMAT", "like +%Y, uses the system date"}}, Run: date},
@@ -41,6 +41,6 @@ func All() []shell.Command {
 		{Name: "whoami", Desc: "Show your username.", Run: whoami},
 		{Name: "export", Usage: "[NAME=value]...", Desc: "Create a variable, use it with $NAME.", Run: export},
 		{Name: "unset", Usage: "NAME...", Desc: "Remove a variable.", Run: unset},
-		{Name: "exit", Aliases: []string{"quit"}, Desc: "Bye bye!", Run: exit},
+		{Name: "exit", Aliases: []string{"quit", "logout"}, Usage: "[STATUS]", Desc: "Bye bye!", Run: exit},
 	}
 }

@@ -33,12 +33,13 @@ func ReadHistory(path string) ([]string, error) { //no file = no history
 		return nil, err
 	}
 
-	content := strings.TrimRight(string(data), "\n")
-	if content == "" {
-		return nil, nil
+	var lines []string
+	for _, line := range strings.Split(string(data), "\n") {
+		if line != "" {
+			lines = append(lines, line)
+		}
 	}
-
-	return strings.Split(content, "\n"), nil
+	return lines, nil
 }
 
 func ClearHistory(path string) error {

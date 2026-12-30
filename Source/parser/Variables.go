@@ -1,3 +1,5 @@
+//go:build !native || windows
+
 package parser
 
 import (
@@ -7,10 +9,6 @@ import (
 /*
 	VARIABLES: $VAR ${VAR} $? $(command) `command`
 */
-
-func isCommand(raw string) bool {
-	return raw[0] == '`' || strings.HasPrefix(raw, "$(")
-}
 
 func variableSize(s string) int { //-1 = not closed
 	if s[0] == '`' {

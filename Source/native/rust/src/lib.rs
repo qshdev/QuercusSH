@@ -1,52 +1,49 @@
-mod parser;
+mod compound;
+mod glob;
+mod operators;
 mod remove;
+mod text;
+mod variables;
 
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
-use std::path::Path;
+use text::{Buffer, Text};
 
 /*
-    BRIDGE: go calls these, the names are in Rust.h too
+    BRIDGE: go calls these, the names are in rust.h too
 */
 
-#[repr(C)]
-pub struct Text { //a go string, only borrowed
-    start: *const u8,
-    size: usize,
-}
-
-impl Text {
-    //SAFETY: go keeps the string alive until we return
-    unsafe fn bytes<'a>(&self) -> &'a [u8] {
-        if self.size == 0 { //go can send null here
-            return &[];
-        }
-        std::slice::from_raw_parts(self.start, self.size)
-    }
-
-    unsafe fn path<'a>(&self) -> &'a Path {
-        Path::new(OsStr::from_bytes(self.bytes()))
-    }
-}
-
 #[no_mangle]
-pub unsafe extern "C" fn qsh_first_step(line: Text) -> parser::Step {
-    parser::first_step(line.bytes())
+pub unsafe extern "C" fn qsh_first_step(line: Text) -> operators::Step {
+    operators::first_step(line.bytes())
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn qsh_pipe_start(step: Text) -> usize {
-    parser::pipe_start(step.bytes())
+    operators::pipe_start(step.bytes())
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn qsh_comment_start(line: Text) -> usize {
-    parser::comment_start(line.bytes())
+    operators::comment_start(line.bytes())
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn qsh_is_compound(step: Text) -> bool {
-    parser::is_compound(step.bytes())
+    compound::is_compound(step.bytes())
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn qsh_variable_size(text: Text) -> isize { //-1 = not closed
+    variables::variable_size(text.bytes()).map_or(-1, |size| size as isize)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn qsh_find_files(pattern: Text) -> Buffer { //names with \0 between them
+    Buffer::new(glob::find(pattern.bytes()).join(&0))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn qsh_free(buffer: Buffer) {
+    buffer.free();
 }
 
 #[no_mangle]
