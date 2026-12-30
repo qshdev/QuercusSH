@@ -3,3 +3,5 @@ bin/
 RELEASE.md
 release.sh
 dist/
+target/
+Source/qsh

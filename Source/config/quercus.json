@@ -1,0 +1,10 @@
+{
+	"user": "",
+	"hostname": "",
+	"path_color": "BLUE",
+	"user_color": "GREEN",
+	"input_color": "RESET",
+	"aliases": {
+		"ll": "ls -la"
+	}
+}

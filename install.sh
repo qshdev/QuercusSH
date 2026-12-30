@@ -31,8 +31,8 @@ fi
 
 printf '\033[33mCompiling\033[0m. . .\n'
 mkdir -p "$HOME/.local/bin"
-if ! go build -o "$HOME/.local/bin/qsh" ./Source; then
-	printf '\033[31mError\033[0m: go build failed.\n'
+if ! ./build.sh "$HOME/.local/bin/qsh"; then
+	printf '\033[31mError\033[0m: build failed.\n'
 	exit 1
 fi
 

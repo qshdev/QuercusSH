@@ -1,0 +1,13 @@
+[package]
+name = "qsh"
+version = "0.3.1"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["staticlib"] # libqsh.a, go puts it inside the binary
+
+[profile.release]
+lto = true
+panic = "abort"
+strip = "debuginfo"

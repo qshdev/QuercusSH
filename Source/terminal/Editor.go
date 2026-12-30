@@ -1,0 +1,92 @@
+package terminal
+
+import (
+	"io"
+	"os"
+	"sync"
+
+	"golang.org/x/term"
+)
+
+/*
+	LINE EDITOR: only arrows, backspace & enter
+*/
+
+type Editor struct {
+	term  *term.Terminal
+	keys  *keyReader
+	mu    sync.Mutex
+	saved *term.State //normal terminal, to restore it
+}
+
+type terminalIO struct {
+	io.Reader
+	io.Writer
+}
+
+func NewEditor(history *History) *Editor { //nil if no terminal
+	in := term.IsTerminal(int(os.Stdin.Fd()))
+
+	if !in || !IsOutput() || os.Getenv("TERM") == "dumb" {
+		return nil
+	}
+
+	keys := &keyReader{in: os.Stdin}
+	t := term.NewTerminal(terminalIO{keys, os.Stdout}, "")
+	t.History = history
+
+	return &Editor{term: t, keys: keys}
+}
+
+func IsOutput() bool { //false in help > file
+	return term.IsTerminal(int(os.Stdout.Fd()))
+}
+
+func (ed *Editor) Read(prompt string) (line string, interrupted bool, err error) {
+	if err := ed.setRaw(); err != nil {
+		return "", false, err
+	}
+	defer ed.Restore()
+
+	ed.term.SetPrompt("") //don't repaint the old one
+	if width, height, err := term.GetSize(int(os.Stdout.Fd())); err == nil && width > 0 {
+		_ = ed.term.SetSize(width, height)
+	}
+	ed.term.SetPrompt(prompt)
+
+	ed.keys.interrupted = false
+	line, err = ed.term.ReadLine()
+	return line, ed.keys.interrupted, err
+}
+
+func (ed *Editor) setRaw() error { //read key by key
+	state, err := term.MakeRaw(int(os.Stdin.Fd()))
+	if err != nil {
+		return err
+	}
+
+	ed.mu.Lock()
+	ed.saved = state
+	ed.mu.Unlock()
+	return nil
+}
+
+func (ed *Editor) Restore() { //back to normal
+	ed.mu.Lock()
+	defer ed.mu.Unlock()
+
+	if ed.saved != nil {
+		_ = term.Restore(int(os.Stdin.Fd()), ed.saved)
+		ed.saved = nil
+	}
+}
+
+/*
+	HISTORY for up & down
+*/
+
+type History []string
+
+func (r *History) Add(string)      {} //the shell does it
+func (r *History) Len() int        { return len(*r) }
+func (r *History) At(i int) string { return (*r)[len(*r)-1-i] } //0 = last

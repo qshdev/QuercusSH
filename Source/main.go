@@ -3,11 +3,14 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/signal"
-	"syscall"
+
+	"quercus/Source/color"
+	"quercus/Source/commands"
+	"quercus/Source/shell"
+	"quercus/Source/terminal"
 )
 
-const version = "0.3.0"
+const version = "0.3.1"
 
 func main() {
 	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "-v") {
@@ -15,12 +18,16 @@ func main() {
 		return
 	}
 
-	sh := NewShell()
-	go handleSignals(sh)
+	if !terminal.IsOutput() {
+		color.Disable()
+	}
+
+	sh := shell.New(version, commands.All())
+	sh.HandleSignals()
 
 	if len(os.Args) > 2 && os.Args[1] == "-c" { //qsh -c "command"
-		sh.runText(os.Args[2])
-		os.Exit(sh.status)
+		sh.RunText(os.Args[2])
+		os.Exit(sh.Status)
 	}
 
 	if len(os.Args) > 1 {
@@ -29,24 +36,4 @@ func main() {
 	}
 
 	sh.Run()
-}
-
-func handleSignals(sh *Shell) {
-	signs := make(chan os.Signal, 1) //channel
-	signal.Notify(signs, os.Interrupt, syscall.SIGTERM, syscall.SIGQUIT)
-
-	for s := range signs {
-		if s == syscall.SIGQUIT { //^\ does nothing
-			continue
-		}
-		if s == os.Interrupt && (sh.childOwnsInterrupt() || sh.interactive.Load()) {
-			continue //only for the program
-		}
-
-		if sh.interactive.Load() {
-			sh.editor.restore()
-		}
-		sh.goodbye("\n")
-		os.Exit(0)
-	}
 }
