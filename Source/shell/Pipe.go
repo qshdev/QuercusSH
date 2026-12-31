@@ -47,18 +47,19 @@ func ownCommand(command string) string {
 		exe = "qsh"
 	}
 
+	call := ""
 	if system.IsWindows {
-		return "& " + windowsQuote(exe) + " --own " + windowsQuote(command) + " "
+		call = "& "
 	}
-	return quote(exe) + " --own " + quote(command) + " "
+	return call + quote(exe) + " --own " + quote(command) + " "
 }
 
-func quote(text string) string { //for unix
-	return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'"
-}
-
-func windowsQuote(text string) string { //for windows
-	return "'" + strings.ReplaceAll(text, "'", "''") + "'"
+func quote(text string) string {
+	inside := `'\''`
+	if system.IsWindows {
+		inside = "''"
+	}
+	return "'" + strings.ReplaceAll(text, "'", inside) + "'"
 }
 
 func inSystem(name string) bool {

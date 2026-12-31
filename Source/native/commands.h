@@ -20,8 +20,9 @@ int QshDate(const char* format);
 int QshMakeDir(const char* path, bool parents);
 int QshHistory(const char* path, bool print, bool colors, size_t* total);
 
-//names separated by a slash
+//one name in each line
 int QshPrograms(const char* folders, const char* start, char** names);
+int QshFiles(const char* folder, const char* start, char** names);
 
 /*
   OUTPUT

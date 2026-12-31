@@ -9,6 +9,7 @@ Hello everyone! welcome to *Quercus*, my command-line for Linux, macOS & Android
 ## Install
 
 **Remember** you can download the precompiled bin for your system in Releases. Open it & it installs itself in **~/.local/bin**, open a newer one to update.
+*Quercus* also looks for a new version once a day & asks you before updating (it needs **curl**), your config stays the same.
 
 ```bash
 chmod +x qsh-linux-amd64
@@ -48,6 +49,7 @@ go build ./Source     # only Go, works for every system
 
 ### Requirements
 
+- curl -- for auto-updates
 - Your favorite editor (nvim, vim, nano...)
 - git
 - Go 1.23 or newer (the installer gets it for you)
@@ -70,7 +72,7 @@ Type *help* to see info about the *built-in* commands in Quercus, remember also 
 
 ### Keys functions :D
 
-- **Tab** show complete options
+- **Tab** completes commands, files & folders
 - **Tab** again or the arrows choose one & **enter** takes it
 - **Fn & Left** goes to the start of the line
 - **Fn & Right** goes to the end of the line

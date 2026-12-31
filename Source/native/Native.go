@@ -112,11 +112,18 @@ func History(path string, print, colors bool) (total int, err error) {
 }
 
 func Programs(folders, start string) []string {
+	return findNames(folders, start, func(f, s *C.char, names **C.char) { C.QshPrograms(f, s, names) })
+}
+
+func Files(folder, start string) []string {
+	return findNames(folder, start, func(f, s *C.char, names **C.char) { C.QshFiles(f, s, names) })
+}
+
+func findNames(where, start string, find func(where, start *C.char, names **C.char)) []string {
 	var names *C.char
-	withText(folders, func(f *C.char) {
-		withText(start, func(s *C.char) { C.QshPrograms(f, s, &names) })
+	withText(where, func(w *C.char) {
+		withText(start, func(s *C.char) { find(w, s, &names) })
 	})
 	defer C.free(unsafe.Pointer(names))
-
-	return strings.FieldsFunc(C.GoString(names), func(c rune) bool { return c == '/' })
+	return strings.FieldsFunc(C.GoString(names), func(c rune) bool { return c == '\n' })
 }

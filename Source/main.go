@@ -1,8 +1,10 @@
 package main
 
 import (
+	_ "embed"
 	"fmt"
 	"os"
+	"strings"
 
 	"quercus/Source/color"
 	"quercus/Source/commands"
@@ -11,7 +13,10 @@ import (
 	"quercus/Source/terminal"
 )
 
-const version = "0.4.2"
+//go:embed version.txt
+var versionFile string
+
+var version = strings.TrimSpace(versionFile)
 
 func main() {
 	system.AnswerProfile()

@@ -68,7 +68,7 @@ func linkInTermux(path string) error { //chsh only looks there
 	}
 
 	link := filepath.Join(prefix, "bin", "qsh")
-	if now, _ := os.Readlink(link); now == path {
+	if now, _ := os.Readlink(link); now == path || link == path {
 		return nil
 	}
 

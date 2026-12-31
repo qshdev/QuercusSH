@@ -12,25 +12,36 @@ import (
 	MENU
 */
 
-type Complete func(line string) (start int, options []string)
+type Complete func(line string) (before string, options []string)
 
 func (ed *Editor) pressTab(line string) string {
 	if strings.TrimSpace(line) == "" {
 		return line + tabSpaces
 	}
 
-	start, options := ed.complete(line)
+	before, options := ed.complete(line)
+	name := ""
+
 	switch len(options) {
 	case 0:
 		return line
 	case 1:
-		return line[:start] + options[0] + " "
+		name = options[0]
+	default:
+		name = ed.choose(line, options)
 	}
 
-	if name := ed.choose(line, options); name != "" {
-		return line[:start] + name + " "
+	switch {
+	case name == "":
+		return line
+	case isFolder(name):
+		return before + name
 	}
-	return line
+	return before + name + " "
+}
+
+func isFolder(name string) bool {
+	return strings.HasSuffix(name, "/")
 }
 
 func (ed *Editor) choose(line string, options []string) string {
@@ -62,11 +73,15 @@ func (ed *Editor) choose(line string, options []string) string {
 			return ""
 		}
 
-		switch key {
-		case keyBackspace: //cancel
+		if key == keyBackspace { //cancel
 			return ""
-		case keyEnter, " ":
-		default: //keep writing
+		}
+
+		end := " "
+		if isFolder(options[chosen]) {
+			end = "/"
+		}
+		if key != keyEnter && key != end { //keep writing
 			ed.keys.giveBack(key)
 		}
 		return options[chosen]

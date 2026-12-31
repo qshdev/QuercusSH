@@ -22,16 +22,18 @@ type grid struct {
 }
 
 func newGrid(names []string, width int) grid {
-	g := grid{names: names}
-	for g.rows = 1; ; g.rows++ {
-		g.widths = columnWidths(names, g.rows)
+	columns := min(len(names), width/len(between)+1)
 
-		total := len("  ") + len(between)*(len(g.widths)-1)
-		for _, w := range g.widths {
+	for ; ; columns-- { //as many columns as fit
+		rows := (len(names) + columns - 1) / columns
+		widths := columnWidths(names, rows)
+
+		total := len("  ") + len(between)*(len(widths)-1)
+		for _, w := range widths {
 			total += w
 		}
-		if total < width || len(g.widths) == 1 {
-			return g
+		if total < width || columns == 1 {
+			return grid{names: names, rows: rows, widths: widths}
 		}
 	}
 }

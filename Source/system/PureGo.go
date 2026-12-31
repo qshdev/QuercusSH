@@ -45,3 +45,33 @@ func withoutExe(name string) string { //without the ending
 	}
 	return name
 }
+
+/*
+	FILES
+*/
+
+func Files(folder, start string) []string {
+	var names []string
+	files, _ := os.ReadDir(folder)
+
+	for _, file := range files {
+		name := file.Name()
+		hidden := start == "" && strings.HasPrefix(name, ".")
+		if hidden || !strings.HasPrefix(name, start) {
+			continue
+		}
+		if isFolder(folder, file) {
+			name += "/"
+		}
+		names = append(names, name)
+	}
+	return names
+}
+
+func isFolder(folder string, file os.DirEntry) bool {
+	if file.Type()&os.ModeSymlink == 0 {
+		return file.IsDir()
+	}
+	info, err := os.Stat(filepath.Join(folder, file.Name()))
+	return err == nil && info.IsDir()
+}

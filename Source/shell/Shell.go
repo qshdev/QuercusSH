@@ -48,6 +48,8 @@ type Shell struct {
 	interactive  atomic.Bool
 	childRunning atomic.Bool
 	childEnded   atomic.Int64
+
+	latest chan string //new version
 }
 
 func New(version string, commands []Command) *Shell {
@@ -60,6 +62,7 @@ func New(version string, commands []Command) *Shell {
 		inputColor: color.RESET,
 		in:         bufio.NewReader(os.Stdin),
 		Commands:   commands,
+		latest:     make(chan string, 1),
 	}
 
 	if sh.User == "" {
@@ -82,7 +85,9 @@ func (sh *Shell) Run() { //main bucle
 	sh.editor = terminal.NewEditor(&sh.Recent)
 	sh.interactive.Store(sh.editor != nil)
 
+	sh.findUpdate()
 	for !sh.Done {
+		sh.offerUpdate()
 		sh.execute(sh.readLine())
 	}
 
@@ -115,19 +120,23 @@ func (sh *Shell) ask(prompt string, complete terminal.Complete) (line string, in
 }
 
 func (sh *Shell) Confirm() bool {
+	return sh.Ask("Are you sure? y|n: ", "Abort.")
+}
+
+func (sh *Shell) Ask(question, no string) bool {
 	for {
-		answer, interrupted, err := sh.ask("Are you sure? y|n: ", nil)
+		answer, interrupted, err := sh.ask(question, nil)
 
 		switch strings.ToLower(strings.TrimSpace(answer)) {
 		case "y", "yes":
 			return true
 		case "n", "no":
-			fmt.Println("Abort.")
+			fmt.Println(no)
 			return false
 		}
 
 		if interrupted || err != nil {
-			fmt.Println("\nAbort.")
+			fmt.Println("\n" + no)
 			return false
 		}
 
