@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -10,12 +11,12 @@ import (
 )
 
 /*
-	EDITORS: the first installed wins, so the order matters
+	EDITORS
 */
 
 type editor struct {
 	names []string
-	wait  string //flag to wait until you close it
+	wait  string
 }
 
 var editors = []editor{
@@ -40,7 +41,7 @@ var editors = []editor{
 	{names: []string{"notepad++", "notepadpp"}},
 }
 
-func (e *editor) open(sh *shell.Shell, files []string) bool { //false if not installed
+func (e *editor) open(sh *shell.Shell, files []string) bool {
 	name := system.FirstInstalled(e.names...)
 	if !system.IsInstalled(name) {
 		return false
@@ -53,7 +54,7 @@ func (e *editor) open(sh *shell.Shell, files []string) bool { //false if not ins
 	return true
 }
 
-func editorByFlag(flag string) *editor { //--vim, nil = unknown
+func editorByFlag(flag string) *editor { //find it by name
 	name, ok := strings.CutPrefix(flag, "--")
 
 	for i := range editors {
@@ -64,28 +65,28 @@ func editorByFlag(flag string) *editor { //--vim, nil = unknown
 	return nil
 }
 
-func openEditor(sh *shell.Shell, files ...string) bool { //first installed editor
+func openEditor(sh *shell.Shell, files ...string) bool {
 	for i := range editors {
 		if editors[i].open(sh, files) {
 			return true
 		}
 	}
 
-	sh.PrintErrorText("no editor found in path.")
+	sh.PrintErrorText("no editor found in path")
 	return false
 }
 
 /*
-	Commands that open an editor
+	COMMANDS
 */
 
-func editConfig(sh *shell.Shell, _ []string) { //open json config & apply changes
+func editConfig(sh *shell.Shell, _ []string) {
 	if openEditor(sh, sh.ConfigPath) {
 		sh.LoadConfig()
 	}
 }
 
-func openHistory(sh *shell.Shell, _ []string) { //open history file with available editor
+func openHistory(sh *shell.Shell, _ []string) {
 	openEditor(sh, sh.HistoryPath)
 }
 
@@ -101,12 +102,12 @@ func openFile(sh *shell.Shell, args []string) {
 	for _, f := range flags {
 		e := editorByFlag(f)
 		if e == nil {
-			sh.PrintUsage("openfile", "unknown flag.")
+			sh.PrintUsage("openfile", fmt.Sprintf("unknown flag %q", f))
 			return
 		}
 
 		if chosen != nil && chosen != e {
-			sh.PrintUsage("openfile", "too many arguments.")
+			sh.PrintUsage("openfile", "too many arguments")
 			return
 		}
 
@@ -116,6 +117,6 @@ func openFile(sh *shell.Shell, args []string) {
 	if chosen == nil {
 		openEditor(sh, files...)
 	} else if !chosen.open(sh, files) {
-		sh.PrintErrorText("editor not found in path.")
+		sh.PrintErrorText("editor not found in path")
 	}
 }

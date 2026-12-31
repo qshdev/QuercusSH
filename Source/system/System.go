@@ -8,7 +8,7 @@ import (
 )
 
 /*
-	SYSTEM: what changes in every system
+	SYSTEM
 */
 
 const IsWindows = runtime.GOOS == "windows"
@@ -21,7 +21,14 @@ func HomeDir() string {
 	return home
 }
 
-func UserName() string { //"" if the enviroment has no user
+func termuxPrefix() string { //only in android
+	if os.Getenv("TERMUX_VERSION") == "" {
+		return ""
+	}
+	return os.Getenv("PREFIX")
+}
+
+func UserName() string {
 	name := "USER"
 	if IsWindows {
 		name = "USERNAME"
@@ -31,27 +38,27 @@ func UserName() string { //"" if the enviroment has no user
 		return name
 	}
 
-	me, err := user.Current() //nobody told us
+	me, err := user.Current()
 	if err != nil {
 		return ""
 	}
 	return me.Username
 }
 
-func Command(line string) *exec.Cmd { //sh, pwsh or cmd
+func Command(line string) *exec.Cmd {
 	if IsWindows {
 		if IsInstalled("pwsh") {
-			return exec.Command("pwsh", "-NoProfile", "-Command", line) //pwsh 7
+			return exec.Command("pwsh", "-NoProfile", "-Command", line) //new powershell
 		}
 
 		if IsInstalled("powershell") {
-			return exec.Command("powershell", "-NoProfile", "-Command", line) //win pwsh 5.1
+			return exec.Command("powershell", "-NoProfile", "-Command", line) //old powershell
 		}
 
 		return exec.Command("cmd", "/C", line)
 	}
 
-	return exec.Command("sh", "-c", line) //unix, mac ...
+	return exec.Command("sh", "-c", line) //unix & mac
 }
 
 func IsInstalled(name string) bool {

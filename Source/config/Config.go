@@ -3,23 +3,23 @@ package config
 import (
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 
-	"quercus/Source/color"
 	"quercus/Source/system"
 )
 
 //go:embed quercus.json
-var defaultConfig []byte //written on first start
+var defaultConfig []byte
 
 type Config struct {
-	User       string `json:"user"`        //--|
-	Hostname   string `json:"hostname"`    //  |
-	Usercolor  string `json:"user_color"`  //  }-- json refs
-	Pathcolor  string `json:"path_color"`  //  |
-	Inputcolor string `json:"input_color"` //--|
+	User       string `json:"user"` //colors from your json
+	Hostname   string `json:"hostname"`
+	Usercolor  string `json:"user_color"`
+	Pathcolor  string `json:"path_color"`
+	Inputcolor string `json:"input_color"` //colors from your json
 
 	Aliases map[string]string `json:"aliases"`
 }
@@ -54,27 +54,21 @@ func createIfMissing(path string, content []byte, perm os.FileMode) error {
 		return err
 	}
 
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
 
 	return os.WriteFile(path, content, perm)
 }
 
-func Load(path string) (cfg Config, ok bool) { //false = don't change anything
+func Load(path string) (cfg Config, err error) {
 	data, err := os.ReadFile(path)
-
 	if err != nil {
-		if !os.IsNotExist(err) {
-			fmt.Fprintf(os.Stderr, "%s: something went wrong while reading config:\n\"%v\"\n", color.Paint(color.YELLOW, "Warn"), err)
-		}
-		return cfg, false
+		return cfg, err
 	}
 
 	if err := json.Unmarshal(data, &cfg); err != nil {
-		fmt.Fprintf(os.Stderr, "%s: json corrupted: %v\n", color.Paint(color.YELLOW, "Warn"), err)
-		return cfg, false
+		return cfg, fmt.Errorf("json corrupted: %w", err)
 	}
-
-	return cfg, true
+	return cfg, nil
 }

@@ -8,36 +8,36 @@ import (
 )
 
 /*
-	ARGS: qsh -l -c "command"
+	ARGS
 */
 
 type options struct {
-	login       bool //start shell, by chsh
+	login       bool //chsh
 	interactive bool
-	command     bool //-c, the first of rest
-	own         bool //--own, the same but only qsh uses it
+	command     bool
+	own         bool //only for qsh
 	version     bool
 	help        bool
 
-	rest  []string //a script or command & its arguments
+	rest  []string
 	usage string
 }
 
 func readArgs(args []string) (opt options, err error) {
 	flags := pflag.NewFlagSet("qsh", pflag.ContinueOnError)
-	flags.SetInterspersed(false) //qsh file.sh -x: -x is for the script
+	flags.SetInterspersed(false) //the rest is for the script
 	flags.SortFlags = false
-	flags.Usage = func() {} //main does it
+	flags.Usage = func() {}
 
-	flags.BoolVarP(&opt.command, "command", "c", false, "run a command and exit")
-	flags.BoolVarP(&opt.login, "login", "l", false, "start shell, it reads your profile")
-	flags.BoolVarP(&opt.interactive, "interactive", "i", false, "ask for commands, even without a terminal")
+	flags.BoolVarP(&opt.command, "command", "c", false, "run a command & exit")
+	flags.BoolVarP(&opt.login, "login", "l", false, "start shell with your profile")
+	flags.BoolVarP(&opt.interactive, "interactive", "i", false, "always ask for commands")
 	flags.BoolVarP(&opt.version, "version", "v", false, "show the version")
 	flags.BoolVarP(&opt.help, "help", "h", false, "show this help")
 	flags.BoolVar(&opt.own, "own", false, "")
 	_ = flags.MarkHidden("own")
 
-	opt.usage = "Usage: qsh [OPTION]... [SCRIPT [ARGUMENT]...]\n\nOptions:\n" + flags.FlagUsages()
+	opt.usage = "Usage: qsh [option] [script] [argument]\n\nOptions:\n" + flags.FlagUsages()
 
 	if len(args) == 0 {
 		return opt, nil
@@ -47,7 +47,7 @@ func readArgs(args []string) (opt options, err error) {
 	}
 
 	opt.rest = flags.Args()
-	if strings.HasPrefix(args[0], "-") { //login calls us -qsh
+	if strings.HasPrefix(args[0], "-") { //login puts a dash
 		opt.login = true
 	}
 	if (opt.command || opt.own) && len(opt.rest) == 0 {

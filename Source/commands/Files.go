@@ -11,17 +11,17 @@ import (
 )
 
 /*
-	Commands for files & directories
+	FILES
 */
 
-func backdir(sh *shell.Shell, _ []string) { //Same to ".."
+func backdir(sh *shell.Shell, _ []string) { //go to the parent
 	changeDir(sh, "..")
 }
 
-func cd(sh *shell.Shell, args []string) { //Change Directory
+func cd(sh *shell.Shell, args []string) { //change directory
 	switch {
 	case len(args) > 1:
-		sh.PrintUsage("cd", "too many arguments.")
+		sh.PrintUsage("cd", "too many arguments")
 	case len(args) == 0:
 		changeDir(sh, system.HomeDir())
 	case args[0] == "-":
@@ -31,10 +31,10 @@ func cd(sh *shell.Shell, args []string) { //Change Directory
 	}
 }
 
-func lastDir(sh *shell.Shell) { //cd -
+func lastDir(sh *shell.Shell) { //the last folder
 	old := os.Getenv("OLDPWD")
 	if old == "" {
-		sh.PrintUsage("cd", "no previous directory yet.")
+		sh.PrintUsage("cd", "no previous directory yet")
 	} else if changeDir(sh, old) {
 		fmt.Println(old)
 	}
@@ -55,7 +55,7 @@ func changeDir(sh *shell.Shell, dir string) bool {
 	return true
 }
 
-func pwd(sh *shell.Shell, _ []string) { //where am i?
+func pwd(sh *shell.Shell, _ []string) { //where am i
 	pth, err := os.Getwd()
 	if err != nil {
 		sh.PrintError(err)
@@ -67,17 +67,17 @@ func pwd(sh *shell.Shell, _ []string) { //where am i?
 func list(sh *shell.Shell, args []string) { //show current dir files
 	flags, dirs := parser.SplitFlags(args)
 
-	if len(flags) > 0 && system.IsInstalled("ls") { //ls -la: use the system one
+	if len(flags) > 0 && system.IsInstalled("ls") { //the system one
 		sh.RunProgram("ls", args...)
 		return
 	}
 
-	if !knowsFlags(sh, "ls", flags, "-l", "-a", "-A", "-h", "-1") { //windows: we show all of this
+	if !knowsFlags(sh, "ls", flags, "-l", "-a", "-A", "-h", "-1") {
 		return
 	}
 
 	if len(dirs) == 0 {
-		dirs = []string{"."} //current dir .
+		dirs = []string{"."}
 	}
 
 	for _, dir := range dirs {
@@ -86,43 +86,33 @@ func list(sh *shell.Shell, args []string) { //show current dir files
 }
 
 func listOne(sh *shell.Shell, dir string, title bool) {
-	info, err := os.Stat(dir) //file / dir?
+	info, err := os.Stat(dir)
 	if err != nil {
 		sh.PrintError(err)
 		return
 	}
 
-	if !info.IsDir() {
-		fmt.Print(fileLine(info, dir))
-		return
-	}
-
-	if title {
+	if title && info.IsDir() {
 		fmt.Printf("%s:\n", dir)
 	}
 
-	if err := printDir(dir); err != nil {
+	if err := printList(dir); err != nil {
 		sh.PrintError(err)
 	}
 }
 
-func fileLine(info os.FileInfo, name string) string { //3kb Dec 12:30 name
-	date := system.LocalTime(info.ModTime()).Format("Jan 15:04")
-	return fmt.Sprintf("%s %s %s\n", humanSize(info.Size()), date, name)
-}
-
-func cat(sh *shell.Shell, args []string) { //Show file content
+func cat(sh *shell.Shell, args []string) { //show file content
 	if !hasArgs(sh, "cat", args) {
 		return
 	}
 
 	show := printContent
 
-	if args[0] == "-n" && len(args) > 1 { //with numbers
+	if args[0] == "-n" && len(args) > 1 {
 		var count counter
 		show = func(path string) error { return printLines(path, &count) }
 		args = args[1:]
-	} else if strings.HasPrefix(args[0], "-") { //cat -A, cat -
+	} else if strings.HasPrefix(args[0], "-") { //the system one
 		sh.RunProgram("cat", args...)
 		return
 	}
@@ -137,32 +127,17 @@ func cat(sh *shell.Shell, args []string) { //Show file content
 
 func mkdir(sh *shell.Shell, args []string) { //make directory
 	flags, pos := parser.SplitFlags(args)
-	if !hasArgs(sh, "mkdir", pos) {
-		return
-	}
-
 	if !knowsFlags(sh, "mkdir", flags, "-p") {
 		return
 	}
 
-	mkdir := os.Mkdir
-	if parser.HasFlag(flags, "-p") {
-		mkdir = os.MkdirAll
+	if !hasArgs(sh, "mkdir", pos) {
+		return
 	}
 
 	for _, p := range pos {
-		if err := mkdir(p, 0755); err != nil {
+		if err := makeDir(p, parser.HasFlag(flags, "-p")); err != nil {
 			sh.PrintError(err)
 		}
 	}
-}
-
-func humanSize(size int64) string { //b, kb, mb, gb, rounded
-	units := []string{"b", "kb", "mb", "gb"}
-	unit := 0
-	for size >= 1024 && unit < 3 {
-		size /= 1024
-		unit++
-	}
-	return fmt.Sprint(size, units[unit])
 }

@@ -12,10 +12,10 @@ import (
 )
 
 /*
-	WINDOWS: the same names of Unix.go & Profile.go
+	WINDOWS
 */
 
-func PrepareTerminal() { //old consoles need this to show colors
+func PrepareTerminal() { //colors in old consoles
 	for _, file := range []*os.File{os.Stdout, os.Stderr} {
 		var mode uint32
 		console := windows.Handle(file.Fd())
@@ -26,7 +26,7 @@ func PrepareTerminal() { //old consoles need this to show colors
 	}
 }
 
-func BecomeSh(args ...string) int { //here sh is powershell
+func BecomeSh(args ...string) int { //powershell
 	if len(args) < 2 || args[0] != "-c" {
 		return 127
 	}
@@ -47,5 +47,5 @@ func BecomeSh(args ...string) int { //here sh is powershell
 
 func IsSessionLeader() bool { return false }
 func IgnoreStop()           {}
-func LoadProfile()          {} //windows has no profiles
+func LoadProfile() error    { return nil }
 func AnswerProfile()        {}

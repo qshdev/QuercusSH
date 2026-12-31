@@ -8,7 +8,12 @@ Hello everyone! welcome to *Quercus*, my command-line for Linux, macOS & Android
 
 ## Install
 
-**Remember** you can download the precompiled bin for your system in Releases.
+**Remember** you can download the precompiled bin for your system in Releases. Open it & it installs itself in **~/.local/bin**, open a newer one to update.
+
+```bash
+chmod +x qsh-linux-amd64
+./qsh-linux-amd64
+```
 
 macOS | Linux | Android :
 
@@ -32,14 +37,14 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 go build ./Source     # only Go, works for every system
 ```
 
-*Quercus* is written in Go, with a bit of Rust (`extend` & `rm`) and C (`cat`, `ls` & `history`). `build.sh` puts all in one binary. Without a Rust or C compiler it uses only Go.
-
-It uses these libraries, thanks to them:
+*Quercus* is written in Go, with a bit of Rust & C. *build.sh* puts all in one binary. Without a Rust or C compiler it uses only Go.
+**thanks** to these libs:
 
 - [mvdan/sh](https://github.com/mvdan/sh) reads the commands
-- [pflag](https://github.com/spf13/pflag) reads the options of `qsh`
+- [pflag](https://github.com/spf13/pflag) reads the options of **qsh**
 - [go-strftime](https://github.com/ncruces/go-strftime) writes the dates
 - [x/term](https://pkg.go.dev/golang.org/x/term) & [x/sys](https://pkg.go.dev/golang.org/x/sys) talk with your terminal & system
+- [x/mod](https://pkg.go.dev/golang.org/x/mod) compares the versions
 
 ### Requirements
 
@@ -63,23 +68,30 @@ It uses these libraries, thanks to them:
 *Quercus* includes standar Unix built-in commands, plus some extras and editor helpers. Type **help** inside qsh to see the full list.
 Type *help* to see info about the *built-in* commands in Quercus, remember also you can type system commands. 
 
-### Write many lines
+### Keys functions :D
 
-Type `extend`, write your commands and type `run`. You can also end a line with `\`.
+- **Tab** show complete options
+- **Tab** again or the arrows choose one & **enter** takes it
+- **Fn & Left** goes to the start of the line
+- **Fn & Right** goes to the end of the line
+- **Up** & **Down** move in your history
 
+### + Funcs :>
+
+Type **extend** , write your commands and type **run**. You can also end a line with **\\**
+
+#### example:
 ```bash
-[~] λ extend
- > git clone https://github.com/qshdev/QuercusSH
- > cd QuercusSH
- > ./install.sh
- > run
+[~] λ extend <- more lines!
+ > git clone https://github.com/qshdev/QuercusSH <- blah.
+ > cd QuercusSH <- blah..
+ > ./install.sh <- blah...
+ > run <- execute final
 ```
 
-`sh` runs it and nothing is saved, it lives only in the RAM. Ctrl+C forgets it.
+*sh* shell runs it and nothing is saved, it lives only in the RAM. Ctrl+C forgets it :).
 
 ### Use it as your login shell
-
-First put `qsh` in your PATH, the installer does it.
 
 Linux | macOS :
 
@@ -94,7 +106,7 @@ Android :
 chsh -s qsh
 ```
 
-In windows, add a profile in Windows Terminal with the path of `qsh.exe`.
+In windows, add a profile in Windows Terminal with the path of **qsh.exe**.
 
-Open your terminal again and enjoy. *Quercus* reads `/etc/profile` and `~/.profile`, put your variables there.
-To go back, type `chsh -s` with your old shell, like `/bin/bash`, or only `bash` in Termux.
+Open your terminal again and enjoy. *Quercus* reads **/etc/profile** & **~/.profile**, put your variables there.
+To go back, type **chsh -s** with your old shell, like **/bin/bash**/**bash**

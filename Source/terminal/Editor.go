@@ -1,6 +1,8 @@
 package terminal
 
 import (
+	"bytes"
+	"errors"
 	"io"
 	"os"
 	"sync"
@@ -9,15 +11,17 @@ import (
 )
 
 /*
-	LINE EDITOR: only arrows, backspace & enter
+	LINE EDITOR
 */
 
 type Editor struct {
-	term    *term.Terminal
-	keys    *keyReader
-	history *History
-	mu      sync.Mutex
-	saved   *term.State //normal terminal, to restore it
+	term     *term.Terminal
+	keys     *keyReader
+	prompt   string
+	complete Complete
+	history  *History
+	mu       sync.Mutex
+	saved    *term.State
 }
 
 type terminalIO struct {
@@ -25,7 +29,13 @@ type terminalIO struct {
 	io.Writer
 }
 
-func NewEditor(history *History) *Editor { //nil if no terminal
+func (ed *Editor) Write(text []byte) (int, error) {
+	painted := bytes.Replace(text, []byte(withoutColors(ed.prompt)), []byte(ed.prompt), 1)
+	_, err := os.Stdout.Write(painted)
+	return len(text), err
+}
+
+func NewEditor(history *History) *Editor {
 	if !IsInput() || !IsOutput() || os.Getenv("TERM") == "dumb" {
 		return nil
 	}
@@ -36,39 +46,54 @@ func NewEditor(history *History) *Editor { //nil if no terminal
 }
 
 func (ed *Editor) reset() {
-	ed.term = term.NewTerminal(terminalIO{ed.keys, os.Stdout}, "")
+	ed.term = term.NewTerminal(terminalIO{ed.keys, ed}, "")
 	ed.term.History = ed.history
+	ed.term.AutoCompleteCallback = func(line string, pos int, key rune) (string, int, bool) {
+		if key != '\t' || pos != len(line) || ed.complete == nil {
+			return "", 0, false
+		}
+		line = ed.pressTab(line)
+		return line, len(line), true
+	}
 }
 
-func IsInput() bool { //false in echo ls | qsh
+func IsInput() bool {
 	return term.IsTerminal(int(os.Stdin.Fd()))
 }
 
-func IsOutput() bool { //false in help > file
+func IsOutput() bool {
 	return term.IsTerminal(int(os.Stdout.Fd()))
 }
 
-func (ed *Editor) Read(prompt string) (line string, interrupted bool, err error) {
+func screenSize() (width, height int) {
+	width, height, err := term.GetSize(int(os.Stdout.Fd()))
+	if err != nil || width <= 0 || height <= 0 {
+		return 80, 24
+	}
+	return width, height
+}
+
+func (ed *Editor) Read(prompt string, complete Complete) (line string, interrupted bool, err error) {
 	if err := ed.setRaw(); err != nil {
 		return "", false, err
 	}
 	defer ed.Restore()
 
-	ed.term.SetPrompt("") //don't repaint the old one
-	if width, height, err := term.GetSize(int(os.Stdout.Fd())); err == nil && width > 0 {
-		_ = ed.term.SetSize(width, height)
-	}
-	ed.term.SetPrompt(prompt)
+	ed.prompt, ed.complete = prompt, complete
+
+	ed.term.SetPrompt("")
+	_ = ed.term.SetSize(screenSize())
+	ed.term.SetPrompt(withoutColors(prompt))
 
 	ed.keys.interrupted = false
 	line, err = ed.term.ReadLine()
-	if err == io.EOF { //or it reads the same ^D again
+	if errors.Is(err, io.EOF) { //closed
 		ed.reset()
 	}
 	return line, ed.keys.interrupted, err
 }
 
-func (ed *Editor) setRaw() error { //read key by key
+func (ed *Editor) setRaw() error {
 	state, err := term.MakeRaw(int(os.Stdin.Fd()))
 	if err != nil {
 		return err
@@ -80,7 +105,7 @@ func (ed *Editor) setRaw() error { //read key by key
 	return nil
 }
 
-func (ed *Editor) Restore() { //back to normal
+func (ed *Editor) Restore() {
 	ed.mu.Lock()
 	defer ed.mu.Unlock()
 
@@ -91,11 +116,11 @@ func (ed *Editor) Restore() { //back to normal
 }
 
 /*
-	HISTORY for up & down
+	HISTORY
 */
 
 type History []string
 
-func (r *History) Add(string)      {} //the shell does it
+func (r *History) Add(string)      {}
 func (r *History) Len() int        { return len(*r) }
-func (r *History) At(i int) string { return (*r)[len(*r)-1-i] } //0 = last
+func (r *History) At(i int) string { return (*r)[len(*r)-1-i] }

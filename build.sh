@@ -1,6 +1,6 @@
 #!/bin/sh
 
-#./build.sh [output]: go + rust + c in one binary
+#go & rust & c in one binary
 
 set -e
 
@@ -12,7 +12,7 @@ mkdir -p "$(dirname "$OUT")"
 
 build_native() {
 	cargo build --release --locked --manifest-path "$RUST/Cargo.toml" --target-dir "$RUST/target" &&
-	rm -f "$OUT" && #go can't see if rust changed
+	rm -f "$OUT" && #always use the new rust
 	CGO_ENABLED=1 go build -tags native -trimpath -o "$OUT" ./Source
 }
 

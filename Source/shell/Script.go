@@ -8,7 +8,7 @@ import (
 )
 
 /*
-	SCRIPT: qsh -c "command", sh runs it if nothing is ours
+	SCRIPT
 */
 
 func (sh *Shell) RunScript(text string, args []string) (status int) {
@@ -21,7 +21,7 @@ func (sh *Shell) RunScript(text string, args []string) (status int) {
 	return sh.Status
 }
 
-func (sh *Shell) hasOwn(text string) bool { //history, help, your aliases ...
+func (sh *Shell) hasOwn(text string) bool {
 	steps, err := parser.Split(text)
 	if err != nil {
 		return false
@@ -40,7 +40,7 @@ func (sh *Shell) hasOwn(text string) bool { //history, help, your aliases ...
 
 func (sh *Shell) isOwn(step *parser.Step) bool {
 	name := step.Name()
-	if inSystem(name) || name == "time" && step.HasArgs() { //time ls is from sh
+	if inSystem(name) || name == "time" && step.HasArgs() { //the system one
 		return false
 	}
 

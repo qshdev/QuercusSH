@@ -3,14 +3,13 @@
 package commands
 
 import (
-	"os"
-
 	"quercus/Source/color"
 	"quercus/Source/native"
+	"quercus/Source/system"
 )
 
 /*
-	C & RUST version of PureGo.go
+	C & RUST
 */
 
 func printContent(path string) error { //c
@@ -19,16 +18,24 @@ func printContent(path string) error { //c
 
 type counter = native.Counter
 
-func printLines(path string, count *counter) error { //c, cat -n
+func printLines(path string, count *counter) error { //c
 	return native.CatLines(path, count)
 }
 
-func readLines(path string, print bool) (total int, err error) { //c, history
+func readLines(path string, print bool) (total int, err error) { //c
 	return native.History(path, print, color.GREEN != "")
 }
 
-func printDir(dir string) error { //c
-	return native.List(dir, color.BLUE != "")
+func printList(path string) error { //c
+	return native.List(path, color.BLUE != "")
+}
+
+func printDate(format string) { //c
+	_ = native.Date(format)
+}
+
+func makeDir(path string, parents bool) error { //c
+	return native.MakeDir(path, parents)
 }
 
 func removePath(path string) error { //rust
@@ -36,6 +43,5 @@ func removePath(path string) error { //rust
 }
 
 func isProtected(path string) bool { //rust
-	home, _ := os.UserHomeDir()
-	return native.IsProtected(path, home)
+	return native.IsProtected(path, system.HomeDir())
 }

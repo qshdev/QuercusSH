@@ -4,76 +4,63 @@
 
 #include <errno.h>
 #include <fcntl.h>
-#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 #include "commands.h"
-#include "output.h"
 
-static char piece[128 * 1024];  //piece by piece, big files are Ok
-
-static ssize_t ReadPiece(int file) {
-  ssize_t n;
-  do {
-    n = read(file, piece, sizeof piece);
-  } while (n < 0 && errno == EINTR);
-  return n;
-}
-
-static int AddLines(const char* text, size_t size, Counter* counter) {  //0 = ok
-  while (size > 0) {
-    if (!counter->middle && OutPrint("%6zu\t", ++counter->line) != 0) {
-      return -1;
-    }
-
-    const char* end = memchr(text, '\n', size);
-    size_t length = end ? (size_t)(end - text) + 1 : size;
-    if (OutAdd(text, length) != 0) {
-      return -1;
-    }
-
-    counter->middle = !end;
-    text += length;
-    size -= length;
-  }
-  return 0;
-}
-
-static Result CopyFile(const char* path,
-                       Counter* counter) {  //counter NULL = no numbers
+int QshCat(const char* path) {
   int file = open(path, O_RDONLY | O_CLOEXEC);
   if (file < 0) {
-    return (Result){"open", errno};
+    return errno;
   }
 
-  Result result = Ok();
+  static char piece[64 * 1024];
+  int error = 0;
+  ssize_t size;
 
-  for (;;) {
-    ssize_t n = ReadPiece(file);
-    if (n < 0) {
-      result = (Result){"read", errno};
-    }
-    if (n <= 0) {
-      break;
-    }
-
-    int bad = counter ? AddLines(piece, (size_t)n, counter)
-                      : WriteAll(piece, (size_t)n);
-    if (bad) {
-      result = (Result){"write", errno};
-      break;
+  while (error == 0 && (size = read(file, piece, sizeof piece)) != 0) {
+    if (size < 0) {
+      error = errno;
+    } else {
+      fwrite(piece, 1, (size_t)size, stdout);
+      error = EndOutput(0);
     }
   }
 
-  if (OutFlush() != 0 && !result.error) {
-    result = (Result){"write", errno};
-  }
   close(file);
-  return result;
+  return error;
 }
 
-Result QshCat(const char* path) { return CopyFile(path, NULL); }
+int QshCatLines(const char* path, Counter* counter) {  //with numbers
+  FILE* file = fopen(path, "re");
+  if (!file) {
+    return errno;
+  }
 
-Result QshCatLines(const char* path, Counter* counter) {  //cat -n
-  return CopyFile(path, counter);
+  char* line = NULL;
+  size_t space = 0;
+  ssize_t size;
+  int error = 0;
+
+  errno = 0;
+  while (error == 0 && (size = getline(&line, &space, file)) > 0) {
+    if (!counter->middle) {
+      printf("%6zu\t", ++counter->line);
+    }
+    counter->middle = line[size - 1] != '\n';
+
+    if (fwrite(line, 1, (size_t)size, stdout) != (size_t)size) {
+      error = errno;
+    }
+  }
+  if (ferror(file)) {
+    error = errno;
+  }
+
+  free(line);
+  fclose(file);
+  return EndOutput(error);
 }

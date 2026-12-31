@@ -7,16 +7,16 @@ import (
 )
 
 /*
-	ALIASES: from quercus.json
+	ALIASES
 */
 
-func (sh *Shell) replaceAliases(line string) string { //ll && pwd -> ls -la && pwd
+func (sh *Shell) replaceAliases(line string) string { //put your aliases
 	steps, err := parser.Split(line)
 	if err != nil {
 		return line
 	}
 
-	for _, step := range slices.Backward(steps) { //from the end, the start doesn't move
+	for _, step := range slices.Backward(steps) {
 		name := step.Name()
 		if text, ok := sh.Aliases[name]; ok {
 			at := step.Start + len(step.Before)

@@ -10,7 +10,7 @@ import (
 )
 
 /*
-	VARIABLES: $NAME $? $(command)
+	VARIABLES
 */
 
 func (sh *Shell) valueOf(name string) string {
@@ -19,7 +19,7 @@ func (sh *Shell) valueOf(name string) string {
 		return strconv.Itoa(sh.Status)
 	case "$":
 		return strconv.Itoa(os.Getpid())
-	case "PWD": //where *.txt looks, it must be the real one
+	case "PWD": //the real folder
 		wd, _ := os.Getwd()
 		return wd
 	case "HOME":
@@ -28,7 +28,7 @@ func (sh *Shell) valueOf(name string) string {
 	return os.Getenv(name)
 }
 
-func (sh *Shell) capture(command string) string { //get the output
+func (sh *Shell) capture(command string) string {
 	var out bytes.Buffer
 	cmd := system.Command(command)
 	cmd.Stdout = &out

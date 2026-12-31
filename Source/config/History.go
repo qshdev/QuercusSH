@@ -1,19 +1,20 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"strings"
 )
 
 /*
-	HISTORY: one command in every line
+	HISTORY
 */
 
 func CreateHistory(path string) error {
 	return createIfMissing(path, nil, 0600)
 }
 
-func AddHistory(path, line string) { //write typed command in history file
+func AddHistory(path, line string) {
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 
 	if err != nil {
@@ -24,18 +25,18 @@ func AddHistory(path, line string) { //write typed command in history file
 	_, _ = f.WriteString(line + "\n")
 }
 
-func ReadHistory(path string) ([]string, error) { //no file = no history
+func ReadHistory(path string) ([]string, error) {
 	data, err := os.ReadFile(path)
-	if err != nil && !os.IsNotExist(err) {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
 
 	isEnd := func(c rune) bool { return c == '\n' }
-	return strings.FieldsFunc(string(data), isEnd), nil //without empty lines
+	return strings.FieldsFunc(string(data), isEnd), nil
 }
 
 func ClearHistory(path string) error {
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 

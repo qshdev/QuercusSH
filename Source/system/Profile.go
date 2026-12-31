@@ -5,7 +5,6 @@ package system
 import (
 	"bufio"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -16,23 +15,17 @@ import (
 )
 
 /*
-	PROFILE: sh reads your profile, then qsh takes the variables
+	PROFILE
 */
 
 const (
-	profileWait = 10 * time.Second //a broken profile can't close the door
-	askVar      = "QSH_PROFILE"    //with it, qsh only answers
+	profileWait = 10 * time.Second
+	askVar      = "QSH_PROFILE"
 
 	readProfiles = `for file; do [ -r "$file" ] && . "$file"; done; exec "$QSH_PROFILE"`
 )
 
-func LoadProfile() {
-	if err := loadProfile(); err != nil {
-		fmt.Fprintf(os.Stderr, "Warn: your profile wasn't loaded: %v\n", err)
-	}
-}
-
-func loadProfile() error {
+func LoadProfile() error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -44,14 +37,14 @@ func loadProfile() error {
 	}
 	defer answer.Close()
 
-	clicks := make(chan os.Signal, 1) //^C stops the profile, not qsh
+	clicks := make(chan os.Signal, 1) //stopped by you
 	signal.Notify(clicks, os.Interrupt)
 	defer signal.Stop(clicks)
 
 	cmd := exec.Command("sh", append([]string{"-c", readProfiles, "sh"}, profiles()...)...)
 	cmd.Env = append(os.Environ(), askVar+"="+exe)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	cmd.ExtraFiles = []*os.File{write} //number 3
+	cmd.ExtraFiles = []*os.File{write} //for the answer
 
 	err = cmd.Start()
 	write.Close()
@@ -79,13 +72,13 @@ func loadProfile() error {
 
 func profiles() []string {
 	files := []string{"/etc/profile"}
-	if prefix := os.Getenv("PREFIX"); os.Getenv("TERMUX_VERSION") != "" && prefix != "" { //android
+	if prefix := termuxPrefix(); prefix != "" {
 		files = append(files, filepath.Join(prefix, "etc", "profile"))
 	}
 	return append(files, filepath.Join(HomeDir(), ".profile"))
 }
 
-func readVars(answer io.Reader) ([]string, error) { //"" = the end
+func readVars(answer io.Reader) ([]string, error) {
 	in := bufio.NewReader(answer)
 	var vars []string
 
@@ -94,7 +87,7 @@ func readVars(answer io.Reader) ([]string, error) { //"" = the end
 		if err != nil {
 			return nil, err
 		}
-		if text == "\x00" { //empty = the last one
+		if text == "\x00" { //the end
 			return vars, nil
 		}
 		vars = append(vars, strings.TrimSuffix(text, "\x00"))
@@ -106,14 +99,14 @@ func useVars(vars []string) {
 		name, value, _ := strings.Cut(v, "=")
 
 		switch name {
-		case "", "_", "PWD", "OLDPWD", "SHLVL", askVar: //only for that sh
+		case "", "_", "PWD", "OLDPWD", "SHLVL", askVar:
 		default:
 			_ = os.Setenv(name, value)
 		}
 	}
 }
 
-func AnswerProfile() { //we are the second qsh
+func AnswerProfile() {
 	if os.Getenv(askVar) == "" {
 		return
 	}

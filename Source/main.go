@@ -11,7 +11,7 @@ import (
 	"quercus/Source/terminal"
 )
 
-const version = "0.4.1"
+const version = "0.4.2"
 
 func main() {
 	system.AnswerProfile()
@@ -33,7 +33,9 @@ func main() {
 func start(opt options) (status int) {
 	if opt.login {
 		defer openSh(&status)
-		system.LoadProfile()
+		if err := system.LoadProfile(); err != nil {
+			fmt.Fprintf(os.Stderr, "qsh: your profile was not loaded: %v\n", err)
+		}
 	}
 
 	system.PrepareTerminal()
@@ -51,19 +53,22 @@ func start(opt options) (status int) {
 	case opt.command:
 		return newShell().RunScript(opt.rest[0], opt.rest[1:])
 
-	case len(opt.rest) > 0: //scripts are for sh
+	case len(opt.rest) > 0:
 		return system.BecomeSh(opt.rest...)
 
 	case !terminal.IsInput() && !opt.interactive && !system.IsWindows:
 		return system.BecomeSh()
 	}
 
-	if opt.login || system.IsSessionLeader() { //if we stop, nobody can wake us up
+	if opt.login || system.IsSessionLeader() { //do not stop
 		system.IgnoreStop()
 	}
 
 	sh := newShell()
 	sh.HandleSignals()
+	if !opt.login && terminal.IsInput() && terminal.IsOutput() && !sh.Install() {
+		return 1
+	}
 	sh.Run()
 	return sh.Status
 }
@@ -72,7 +77,7 @@ func newShell() *shell.Shell {
 	return shell.New(version, commands.All())
 }
 
-func openSh(status *int) { //if qsh breaks, you still have a shell
+func openSh(status *int) { //if qsh breaks
 	if bug := recover(); bug != nil {
 		fmt.Fprintf(os.Stderr, "qsh broke: %v\nOpening sh. . .\n", bug)
 		*status = system.BecomeSh()

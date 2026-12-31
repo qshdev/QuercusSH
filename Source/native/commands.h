@@ -5,24 +5,29 @@
 #include <stddef.h>
 
 /*
-  COMMANDS in c: go calls these
+  COMMANDS
 */
 
 typedef struct {
-  const char* action;  //what failed: open, read ...
-  int error;           //errno, 0 = ok
-} Result;
-
-typedef struct {  //cat -n
   size_t line;
-  bool middle;  //the last file had no \n at the end
+  bool middle;  //no new line at the end
 } Counter;
 
-Result QshCat(const char* path);
-Result QshCatLines(const char* path, Counter* counter);
-Result QshList(const char* path, bool colors);
-Result QshHistory(const char* path, bool print, bool colors, size_t* total);
+int QshCat(const char* path);
+int QshCatLines(const char* path, Counter* counter);
+int QshList(const char* path, bool colors);
+int QshDate(const char* format);
+int QshMakeDir(const char* path, bool parents);
+int QshHistory(const char* path, bool print, bool colors, size_t* total);
 
-static inline Result Ok(void) { return (Result){"", 0}; }
+//names separated by a slash
+int QshPrograms(const char* folders, const char* start, char** names);
 
-#endif  //QUERCUS_NATIVE_COMMANDS_H_
+/*
+  OUTPUT
+*/
+
+int QshStart(void);
+int EndOutput(int error);
+
+#endif

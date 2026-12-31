@@ -8,25 +8,25 @@ import (
 )
 
 /*
-	HELP: help & command --help
+	HELP
 */
 
-type Flags [][2]string //flag, what it does
+type Flags [][2]string
 
-func (sh *Shell) PrintHelp() { //all the commands
+func (sh *Shell) PrintHelp() {
 	width := 0
 	for _, c := range sh.Commands {
 		width = max(width, len(c.syntax()))
 	}
 
-	fmt.Printf("Usage: %s\n\nCommands:\n", paintSyntax("COMMAND [OPTION]... [ARGUMENT]..."))
+	fmt.Printf("Usage: %s\n\nCommands:\n", paintSyntax("command [option] [argument]"))
 	for _, c := range sh.Commands {
 		printRow(paintSyntax(c.syntax()), c.Desc, width-len(c.syntax()))
 	}
-	fmt.Printf("\nType %s to see more about one.\n", paintSyntax("COMMAND --help"))
+	fmt.Printf("\nType %s to see more about one.\n", paintSyntax("command --help"))
 }
 
-func (c *Command) printHelp() { //only one
+func (c *Command) printHelp() {
 	flags := append(Flags{}, c.Flags...)
 	flags = append(flags, [2]string{"--help", "show this help"})
 
@@ -45,15 +45,15 @@ func (c *Command) printHelp() { //only one
 	}
 }
 
-func (c *Command) syntax() string { //history [-tp]
+func (c *Command) syntax() string { //name & usage
 	return strings.TrimSpace(c.Name + " " + c.Usage)
 }
 
-func printRow(left, right string, space int) { //space to align them
+func printRow(left, right string, space int) {
 	fmt.Printf("  %s%s  %s\n", left, strings.Repeat(" ", space), right)
 }
 
-func paintSyntax(text string) string { //first word green, [ ] blue
+func paintSyntax(text string) string {
 	name, rest, _ := strings.Cut(text, " ")
 	rest = strings.NewReplacer("[", color.Paint(color.BLUE, "["), "]", color.Paint(color.BLUE, "]")).Replace(rest)
 	return strings.TrimSpace(color.Paint(color.GREEN, name) + " " + rest)

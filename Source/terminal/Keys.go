@@ -7,78 +7,108 @@ import (
 )
 
 /*
-	KEYS: if it isn't here, it does nothing
+	KEYS
 */
 
-const esc = '\x1b'
+const (
+	keyUp        = "\x1b[A"
+	keyDown      = "\x1b[B"
+	keyRight     = "\x1b[C"
+	keyLeft      = "\x1b[D"
+	keyHome      = "\x1b[H" //fn & left
+	keyEnd       = "\x1b[F" //fn & right
+	keyEnter     = "\r"
+	keyTab       = "\t"
+	keyBackspace = "\x7f"
+	keyStop      = "\x03" //stop
+	keyClose     = "\x04" //close
 
-var allowedKeys = map[string]string{
-	"\x1b[A": "\x1b[A", "\x1bOA": "\x1b[A", //up
-	"\x1b[B": "\x1b[B", "\x1bOB": "\x1b[B", //down
-	"\x1b[C": "\x1b[C", "\x1bOC": "\x1b[C", //right
-	"\x1b[D": "\x1b[D", "\x1bOD": "\x1b[D", //left
+	cleanLine = "\x05\x15\r"
+	tabSpaces = "    "
+)
 
-	"\r": "\r", "\n": "\r", //enter
-	"\x7f": "\x7f", "\b": "\x7f", //backspace
-	"\x03": "\x05\x15\r", //^C: clean the line
-	"\x04": "\x04",       //^D
+var sameKey = map[string]string{
+	"\x1bOA": keyUp, "\x1bOB": keyDown, "\x1bOC": keyRight, "\x1bOD": keyLeft,
+	"\x1bOH": keyHome, "\x1b[1~": keyHome, "\x1b[7~": keyHome,
+	"\x1bOF": keyEnd, "\x1b[4~": keyEnd, "\x1b[8~": keyEnd,
+	"\n": keyEnter, "\r\n": keyEnter, "\b": keyBackspace,
 }
 
 type keyReader struct {
 	in          io.Reader
-	pending     string
-	interrupted bool //^C
+	typed       string
+	interrupted bool
+}
+
+func (k *keyReader) next() (string, error) {
+	for {
+		if k.typed == "" {
+			buf := make([]byte, 256)
+			n, err := k.in.Read(buf)
+			if n == 0 {
+				return "", err
+			}
+			k.typed = string(buf[:n])
+		}
+
+		size := keySize(k.typed)
+		key := k.typed[:size]
+		k.typed = k.typed[size:]
+
+		if same, ok := sameKey[key]; ok {
+			key = same
+		}
+		if key == keyTab && k.typed != "" && k.typed[0] > ' ' && k.typed[0] != keyBackspace[0] { //pasted
+			key = tabSpaces
+		}
+		if isAllowed(key) {
+			return key, nil
+		}
+	}
+}
+
+func (k *keyReader) giveBack(key string) {
+	k.typed = key + k.typed
 }
 
 func (k *keyReader) Read(p []byte) (int, error) {
-	for k.pending == "" {
-		buf := make([]byte, 256)
-		n, err := k.in.Read(buf)
-		if n == 0 {
-			return 0, err
-		}
-
-		typed := string(buf[:n])
-		if strings.Contains(typed, "\x03") {
-			k.interrupted = true
-		}
-		k.pending = cleanKeys(typed)
+	key, err := k.next()
+	if err != nil {
+		return 0, err
 	}
 
-	n := copy(p, k.pending)
-	k.pending = k.pending[n:]
-	return n, nil
-}
-
-func cleanKeys(typed string) string { //remove special keys
-	typed = strings.ReplaceAll(typed, "\r\n", "\r")
-	clean := ""
-
-	for typed != "" {
-		size := keySize(typed)
-		key := typed[:size]
-		typed = typed[size:]
-
-		if size == 1 && key[0] >= ' ' && key != "\x7f" {
-			clean += key //normal letter
-		} else {
-			clean += allowedKeys[key]
-		}
+	if key == keyStop {
+		k.interrupted = true
+		key = cleanLine
 	}
-
-	return clean
+	return copy(p, key), nil
 }
 
-func keySize(s string) int { //bytes of the first key
-	if s[0] != esc || len(s) == 1 || s[1] == esc {
+func isAllowed(key string) bool {
+	switch key {
+	case keyUp, keyDown, keyRight, keyLeft, keyHome, keyEnd, keyEnter, keyTab, keyBackspace, keyStop, keyClose:
+		return true
+	}
+	return key[0] >= ' '
+}
+
+func keySize(s string) int {
+	if strings.HasPrefix(s, "\r\n") {
+		return 2
+	}
+	if s[0] != '\x1b' {
+		_, size := utf8.DecodeRuneInString(s)
+		return size
+	}
+	if len(s) == 1 || s[1] == '\x1b' {
 		return 1
 	}
 
 	switch s[1] {
-	case 'O': //F1, F2 ...
+	case 'O': //function keys
 		return min(3, len(s))
 
-	case '[': //arrows, delete, home ...
+	case '[': //arrows
 		for i := 2; i < len(s); i++ {
 			first := i == 2 && s[i] == '['
 			if s[i] >= '@' && s[i] <= '~' && !first {
@@ -88,6 +118,6 @@ func keySize(s string) int { //bytes of the first key
 		return len(s)
 	}
 
-	_, size := utf8.DecodeRuneInString(s[1:]) //alt + letter
+	_, size := utf8.DecodeRuneInString(s[1:]) //alt & a letter
 	return 1 + size
 }

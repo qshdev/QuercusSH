@@ -1,44 +1,32 @@
 mod extend;
 mod remove;
-mod text;
 
-use extend::Script;
-use text::Text;
+use std::ffi::{c_char, CStr};
 
 /*
-    BRIDGE: go calls these, the names are in rust.h too
+    BRIDGE
 */
 
-#[no_mangle]
-pub unsafe extern "C" fn qsh_is_protected(path: Text, home: Text) -> bool {
-    remove::is_protected(path.path(), home.path())
+unsafe fn bytes<'a>(text: *const c_char) -> &'a [u8] {
+    CStr::from_ptr(text).to_bytes()
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn qsh_remove(path: Text) -> i32 { //0 = ok
-    remove::remove(path.bytes())
-}
-
-/*
-    EXTEND: go keeps the script until qsh_script_close
-*/
-
-#[no_mangle]
-pub unsafe extern "C" fn qsh_script_open(line: Text) -> Option<Box<Script>> { //null = no script
-    Script::open(line.bytes()).map(Box::new)
+pub unsafe extern "C" fn qsh_ends_open(line: *const c_char) -> bool {
+    extend::ends_open(bytes(line))
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn qsh_script_add(script: &mut Script, line: Text) -> bool { //true = run it
-    script.add(line.bytes())
+pub unsafe extern "C" fn qsh_is_run(line: *const c_char) -> bool {
+    extend::is_run(bytes(line))
 }
 
 #[no_mangle]
-pub extern "C" fn qsh_script_text(script: &Script) -> Text {
-    Text::new(script.text())
+pub unsafe extern "C" fn qsh_is_protected(path: *const c_char, home: *const c_char) -> bool {
+    remove::is_protected(bytes(path), bytes(home))
 }
 
 #[no_mangle]
-pub extern "C" fn qsh_script_close(script: Box<Script>) {
-    drop(script);
+pub unsafe extern "C" fn qsh_remove(path: *const c_char) -> i32 {
+    remove::remove(bytes(path))
 }

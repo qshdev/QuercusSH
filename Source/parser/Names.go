@@ -7,7 +7,7 @@ import (
 )
 
 /*
-	NAMES: NAME=value
+	NAMES
 */
 
 func Assignment(w string) (name, value string, ok bool) {
@@ -15,6 +15,6 @@ func Assignment(w string) (name, value string, ok bool) {
 	return name, value, ok && IsName(name)
 }
 
-func IsName(s string) bool { //a-z A-Z _ 0-9
+func IsName(s string) bool {
 	return syntax.ValidName(s)
 }

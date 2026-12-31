@@ -6,15 +6,19 @@ import (
 
 	"quercus/Source/color"
 	"quercus/Source/parser"
+	"quercus/Source/system"
 	"quercus/Source/terminal"
 )
 
 /*
-	EXTEND: write many lines, type run & sh runs them
+	EXTEND
 */
 
-func (sh *Shell) Extend(script *parser.Script) {
-	defer script.Close()
+func (sh *Shell) Extend(first string) {
+	script := ""
+	if first != "" && first != `\` {
+		script = first + "\n"
+	}
 
 	prompt := ""
 	if terminal.IsInput() && terminal.IsOutput() {
@@ -22,9 +26,9 @@ func (sh *Shell) Extend(script *parser.Script) {
 	}
 
 	for {
-		line, stopped, err := sh.ask(prompt)
+		line, stopped, err := sh.ask(prompt, sh.complete)
 
-		if stopped || err != nil && terminal.IsInput() { //^C, ^D: forget it
+		if stopped || err != nil && terminal.IsInput() { //cancel
 			if !stopped {
 				fmt.Println()
 			}
@@ -33,15 +37,23 @@ func (sh *Shell) Extend(script *parser.Script) {
 			return
 		}
 
-		if script.Add(line) || err != nil { //a pipe can end without run
+		if parser.IsRun(line) {
+			break
+		}
+		script += line + "\n"
+
+		if err != nil {
 			break
 		}
 	}
 
-	sh.runSystem(script.Text())
+	if system.IsWindows {
+		script = strings.ReplaceAll(script, " \\\n", " ")
+	}
+	sh.runSystem(script)
 }
 
-func pipeToExtend(pipe string) (own string, ok bool) { //| extend -> | qsh --own 'extend'
+func pipeToExtend(pipe string) (own string, ok bool) { //send it to extend
 	before, ok := strings.CutSuffix(strings.TrimSpace(pipe), "extend")
 	if !ok || !strings.HasSuffix(strings.TrimSpace(before), "|") {
 		return pipe, false

@@ -13,13 +13,13 @@ import (
 )
 
 /*
-	WORDS: cat ~/*.txt $HOME $(ls) -> what they really are
+	WORDS
 */
 
-type Values struct { //the shell knows them
+type Values struct {
 	Variable func(name string) string
-	Output   func(command string) string // $(command)
-	Special  bool                        //"\n" is a new line
+	Output   func(command string) string
+	Special  bool
 }
 
 func (s *Step) Words(values Values) ([]string, error) {
@@ -33,7 +33,7 @@ func (s *Step) Words(values Values) ([]string, error) {
 
 	var words []string
 
-	for _, a := range s.call.Assigns { //NAME=value
+	for _, a := range s.call.Assigns { //create a variable
 		value, err := expand.Literal(config, a.Value)
 		if err != nil {
 			return nil, err
@@ -56,7 +56,7 @@ func (s *Step) Words(values Values) ([]string, error) {
 	return words, nil
 }
 
-func (s *Step) inside(sub *syntax.CmdSubst) string { //$(ls) -> ls
+func (s *Step) inside(sub *syntax.CmdSubst) string { //only the command
 	start := position(sub.Left) + len("$(")
 	if sub.Backquotes {
 		start--
@@ -76,14 +76,14 @@ func expandWord(config *expand.Config, word *syntax.Word, variable func(string) 
 			if strings.HasPrefix(part.Value, ".") || strings.Contains(part.Value, "/.") {
 				hidden = true
 			}
-		case *syntax.ParamExp: //$file is one word, even with spaces
+		case *syntax.ParamExp: //keep the spaces
 			if variable(part.Param.Value) != "" {
 				word.Parts[i] = &syntax.DblQuoted{Parts: []syntax.WordPart{part}}
 			}
 		}
 	}
 
-	if system.IsWindows { //src\*.go or ~\src
+	if system.IsWindows { //windows paths
 		for i, part := range word.Parts {
 			lit, ok := part.(*syntax.Lit)
 			if ok && (glob || i == 0 && strings.HasPrefix(lit.Value, "~")) {
@@ -92,7 +92,7 @@ func expandWord(config *expand.Config, word *syntax.Word, variable func(string) 
 		}
 	}
 
-	config.ReadDir2 = os.ReadDir //for *.txt
+	config.ReadDir2 = os.ReadDir
 	if !hidden {
 		config.ReadDir2 = visibleFiles
 	}
@@ -100,14 +100,14 @@ func expandWord(config *expand.Config, word *syntax.Word, variable func(string) 
 	found, err := expand.Fields(config, word)
 	for i, text := range found {
 		found[i] = showSlash(text)
-		if glob && strings.HasPrefix(text, "-") && exists(text) { //file, not a flag
+		if glob && strings.HasPrefix(text, "-") && exists(text) { //it is not a flag
 			found[i] = "./" + text
 		}
 	}
 	return found, err
 }
 
-func visibleFiles(dir string) ([]os.DirEntry, error) { //[!a]* isn't for .git
+func visibleFiles(dir string) ([]os.DirEntry, error) { //skip hidden files
 	files, err := os.ReadDir(dir)
 	return slices.DeleteFunc(files, func(file os.DirEntry) bool {
 		return strings.HasPrefix(file.Name(), ".")

@@ -7,14 +7,14 @@ import (
 )
 
 /*
-	STEPS: cd a && ls -> first "cd a", then "ls"
+	STEPS
 */
 
 func (sh *Shell) RunText(line string) {
 	line = sh.replaceAliases(line)
 
 	steps, err := parser.Split(line)
-	if err != nil { //sh says what is wrong
+	if err != nil { //sh shows the error
 		sh.runSystem(line)
 		return
 	}
@@ -38,9 +38,9 @@ func (sh *Shell) mustSkip(op string) bool {
 	return op == "&&" && sh.Status != 0 || op == "||" && sh.Status == 0
 }
 
-func (sh *Shell) runStep(step *parser.Step) { //one command
+func (sh *Shell) runStep(step *parser.Step) {
 	name := strings.ToLower(step.Name())
-	c := sh.lookup[name] //nil = isn't ours
+	c := sh.lookup[name]
 	local := strings.HasPrefix(name, "./") || strings.HasPrefix(name, `.\`)
 
 	switch {
@@ -60,20 +60,20 @@ func (sh *Shell) runOwn(step *parser.Step, c *Command) {
 		Special:  c != nil && c.Special,
 	})
 	if err != nil {
-		sh.PrintUsage("qsh", err.Error()+".")
+		sh.PrintUsage("qsh", err.Error())
 		return
 	}
 
-	if sh.interrupted { //^C in $(command)
+	if sh.interrupted { //stopped by you
 		return
 	}
 
 	sh.Status = 0
 
 	switch {
-	case step.IsAssignment(): //NAME=value
+	case step.IsAssignment():
 		sh.lookup["export"].Run(sh, args)
-	case c == nil: // ./program
+	case c == nil: //local program
 		sh.RunProgram(args[0], args[1:]...)
 	case len(args) > 1 && args[1] == "--help":
 		c.printHelp()

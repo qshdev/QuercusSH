@@ -5,20 +5,20 @@ import (
 )
 
 /*
-	COMMAND: the list is in commands/Registry.go
+	COMMAND
 */
 
 type Command struct {
 	Name    string
 	Aliases []string
-	Usage   string //what goes after the name
-	Flags   Flags  //for --help
+	Usage   string
+	Flags   Flags
 	Desc    string
-	Special bool //"\n" is a new line
+	Special bool //understands special letters
 	Run     func(sh *Shell, args []string)
 }
 
-func indexCommands(cmds []Command) map[string]*Command { //by name & alias
+func indexCommands(cmds []Command) map[string]*Command {
 	index := make(map[string]*Command)
 
 	for i := range cmds {

@@ -16,10 +16,10 @@ import (
 	"quercus/Source/terminal"
 )
 
-const NoUser = "NOUSER" //when the enviroment has no user
+const NoUser = "NOUSER"
 
 /*
-	SHELL: all the data of a session
+	SHELL
 */
 
 type Shell struct {
@@ -27,27 +27,27 @@ type Shell struct {
 	User     string
 	Hostname string
 
-	userColor  string //-|
-	pathColor  string // }-- edit in quercus.json
-	inputColor string //-|
+	userColor  string
+	pathColor  string //colors from your json
+	inputColor string
 
 	ConfigPath  string
 	HistoryPath string
 
-	in       *bufio.Reader    //reader, if no terminal
-	editor   *terminal.Editor //nil if no terminal
-	Recent   terminal.History //for up & down
+	in       *bufio.Reader
+	editor   *terminal.Editor
+	Recent   terminal.History
 	Aliases  map[string]string
-	Commands []Command //for help
+	Commands []Command
 	lookup   map[string]*Command
-	Done     bool //true after exit
+	Done     bool
 
-	Status      int  //0 = ok
-	interrupted bool //by ^C
+	Status      int //zero is fine
+	interrupted bool
 
-	interactive  atomic.Bool  //--|
-	childRunning atomic.Bool  //  }-- for signals
-	childEnded   atomic.Int64 //--|
+	interactive  atomic.Bool
+	childRunning atomic.Bool
+	childEnded   atomic.Int64
 }
 
 func New(version string, commands []Command) *Shell {
@@ -77,7 +77,7 @@ func New(version string, commands []Command) *Shell {
 	return sh
 }
 
-func (sh *Shell) Run() { //Main bucle
+func (sh *Shell) Run() { //main bucle
 	sh.Recent, _ = config.ReadHistory(sh.HistoryPath)
 	sh.editor = terminal.NewEditor(&sh.Recent)
 	sh.interactive.Store(sh.editor != nil)
@@ -90,7 +90,7 @@ func (sh *Shell) Run() { //Main bucle
 }
 
 func (sh *Shell) readLine() string {
-	line, _, err := sh.ask(sh.prompt())
+	line, _, err := sh.ask(sh.prompt(), sh.complete)
 	if err == nil {
 		return line
 	}
@@ -103,9 +103,9 @@ func (sh *Shell) readLine() string {
 	return "exit"
 }
 
-func (sh *Shell) ask(prompt string) (line string, interrupted bool, err error) {
+func (sh *Shell) ask(prompt string, complete terminal.Complete) (line string, interrupted bool, err error) {
 	if sh.editor != nil {
-		line, interrupted, err = sh.editor.Read(prompt)
+		line, interrupted, err = sh.editor.Read(prompt, complete)
 	} else {
 		fmt.Print(prompt)
 		line, err = sh.in.ReadString('\n')
@@ -114,9 +114,9 @@ func (sh *Shell) ask(prompt string) (line string, interrupted bool, err error) {
 	return strings.TrimRight(line, "\r\n"), interrupted, err
 }
 
-func (sh *Shell) Confirm() bool { //^C, ^D = no
+func (sh *Shell) Confirm() bool {
 	for {
-		answer, interrupted, err := sh.ask("Are you sure? y|n: ")
+		answer, interrupted, err := sh.ask("Are you sure? y|n: ", nil)
 
 		switch strings.ToLower(strings.TrimSpace(answer)) {
 		case "y", "yes":
@@ -143,8 +143,8 @@ func (sh *Shell) execute(line string) {
 
 	sh.interrupted = false
 
-	if script := parser.OpenScript(line); script != nil { //ls \
-		sh.Extend(script)
+	if parser.EndsOpen(line) { //ends with a slash
+		sh.Extend(line)
 		return
 	}
 

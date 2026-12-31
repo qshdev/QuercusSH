@@ -7,7 +7,7 @@ import (
 )
 
 /*
-	SIGNALS: ^C is for the running program, not for qsh
+	SIGNALS
 */
 
 func (sh *Shell) HandleSignals() {
@@ -18,11 +18,11 @@ func (sh *Shell) HandleSignals() {
 
 func (sh *Shell) waitSignals(signs chan os.Signal) {
 	for s := range signs {
-		if s == syscall.SIGQUIT { //^\ does nothing
+		if s == syscall.SIGQUIT { //ignore it
 			continue
 		}
 		if s == os.Interrupt && (sh.childOwnsInterrupt() || sh.interactive.Load()) {
-			continue //only for the program
+			continue
 		}
 
 		if sh.interactive.Load() {

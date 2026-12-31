@@ -6,10 +6,10 @@ import (
 )
 
 /*
-	CONFIG: use what quercus.json says
+	CONFIG
 */
 
-func (sh *Shell) createFiles() { //config & history, if missing
+func (sh *Shell) createFiles() {
 	if err := config.CreateConfig(sh.ConfigPath); err != nil {
 		sh.PrintError(err)
 	}
@@ -20,8 +20,9 @@ func (sh *Shell) createFiles() { //config & history, if missing
 }
 
 func (sh *Shell) LoadConfig() {
-	cfg, ok := config.Load(sh.ConfigPath)
-	if !ok {
+	cfg, err := config.Load(sh.ConfigPath)
+	if err != nil {
+		sh.PrintWarn(err.Error())
 		return
 	}
 
@@ -39,7 +40,7 @@ func (sh *Shell) LoadConfig() {
 	setColor(&sh.inputColor, cfg.Inputcolor)
 }
 
-func setColor(dst *string, name string) { //bad name = no change
+func setColor(dst *string, name string) {
 	if c, ok := color.ByName(name); ok {
 		*dst = c
 	}

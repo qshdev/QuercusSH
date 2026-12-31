@@ -3,24 +3,23 @@ package commands
 import (
 	"strings"
 
-	"quercus/Source/parser"
 	"quercus/Source/shell"
 	"quercus/Source/system"
 )
 
 /*
-	Commands that compile or run programs
+	RUN
 */
 
 type run = func(sh *shell.Shell, args []string)
 
-func program(names ...string) run { //the first installed
+func program(names ...string) run {
 	return func(sh *shell.Shell, args []string) {
 		sh.RunProgram(system.FirstInstalled(names...), args...)
 	}
 }
 
-func compiler(names ...string) run { //the same, but it needs a file
+func compiler(names ...string) run {
 	return func(sh *shell.Shell, args []string) {
 		if hasArgs(sh, names[0], args) {
 			program(names...)(sh, args)
@@ -28,20 +27,19 @@ func compiler(names ...string) run { //the same, but it needs a file
 	}
 }
 
-func runbin(sh *shell.Shell, args []string) { //example: runbin binary
-	if len(args) == 0 {
-		sh.PrintUsage("runbin", "missing file.")
+func runbin(sh *shell.Shell, args []string) {
+	if !hasArgs(sh, "runbin", args) {
 		return
 	}
 
 	bin := args[0]
-	if !strings.ContainsAny(bin, `/\`) { //here, not in PATH
+	if !strings.ContainsAny(bin, `/\`) {
 		bin = "./" + bin
 	}
 
 	sh.RunProgram(bin, args[1:]...)
 }
 
-func extend(sh *shell.Shell, _ []string) { //many lines, until run
-	sh.Extend(parser.OpenScript(`\`))
+func extend(sh *shell.Shell, _ []string) {
+	sh.Extend("")
 }

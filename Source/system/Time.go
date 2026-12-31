@@ -1,3 +1,5 @@
+//go:build !native || windows
+
 package system
 
 import (
@@ -15,7 +17,7 @@ func LocalTime(t time.Time) time.Time {
 	return t.In(zone())
 }
 
-func findZone() *time.Location { //go doesn't know it in android
+func findZone() *time.Location { //android
 	if runtime.GOOS != "android" || os.Getenv("TZ") != "" {
 		return time.Local
 	}

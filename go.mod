@@ -9,3 +9,5 @@ require (
 	golang.org/x/term v0.32.0
 	mvdan.cc/sh/v3 v3.12.0
 )
+
+require golang.org/x/mod v0.24.0

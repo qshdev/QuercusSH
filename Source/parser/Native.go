@@ -7,11 +7,13 @@ import (
 )
 
 /*
-	RUST version of Extend.go
+	RUST
 */
 
-type Script = native.Script
+func EndsOpen(line string) bool { //ends with a slash
+	return native.EndsOpen(line)
+}
 
-func OpenScript(line string) *Script { //nil = it doesn't end in \
-	return native.OpenScript(line)
+func IsRun(line string) bool {
+	return native.IsRun(line)
 }

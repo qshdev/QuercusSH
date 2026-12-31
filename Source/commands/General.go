@@ -5,13 +5,10 @@ import (
 	"math/rand"
 	"os"
 	"runtime"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
-
-	"github.com/ncruces/go-strftime"
 
 	"quercus/Source/color"
 	"quercus/Source/parser"
@@ -20,10 +17,10 @@ import (
 )
 
 /*
-	Info, session & utility commands
+	GENERAL
 */
 
-func help(sh *shell.Shell, _ []string) { //Help text
+func help(sh *shell.Shell, _ []string) {
 	sh.PrintHelp()
 }
 
@@ -37,27 +34,26 @@ var logo = []string{
 	"           ⠚⠀⠀⠑⠀⠒⠒⠒        ",
 }
 
-func showinfo(sh *shell.Shell, _ []string) { //Like a neofetch
-	info := [][2]string{ //one for every line of the logo
+func showinfo(sh *shell.Shell, _ []string) { //like a neofetch
+	info := [][2]string{
 		{"OS", runtime.GOOS},
 		{"Host", sh.Hostname},
 		{"Go version", runtime.Version()},
 		{"User", sh.User},
 		{"Quercus version", "v" + sh.Version},
 		{"Architecture", runtime.GOARCH},
-		{"At", today()},
 	}
 
 	fmt.Println()
-	for i, line := range logo {
-		fmt.Printf("%s%s: %s\n", color.Paint(color.GREEN, line), color.Paint(color.BLUE, info[i][0]), info[i][1])
+	for i, row := range info {
+		fmt.Printf("%s%s: %s\n", color.Paint(color.GREEN, logo[i]), color.Paint(color.BLUE, row[0]), row[1])
 	}
+	fmt.Print(color.Paint(color.GREEN, logo[len(info)]), color.Paint(color.BLUE, "At"), ": ")
+	printDate(today)
 	fmt.Println()
 }
 
-func today() string {
-	return system.LocalTime(time.Now()).Format("02-01-2006")
-}
+const today = "%d-%m-%Y"
 
 func hi(sh *shell.Shell, _ []string) {
 	if sh.User == shell.NoUser {
@@ -72,32 +68,27 @@ func whoami(sh *shell.Shell, _ []string) {
 	fmt.Println(sh.User)
 }
 
-func date(sh *shell.Shell, args []string) { //Date bruh
-	if len(args) == 1 && strings.HasPrefix(args[0], "+") && !system.IsInstalled("date") { //windows
-		fmt.Println(strftime.Format(args[0][1:], system.LocalTime(time.Now())))
-		return
-	}
-
-	if len(args) > 0 { //date +%Y
+func date(sh *shell.Shell, args []string) { //date bruh
+	switch {
+	case len(args) == 0:
+		printDate(today)
+	case len(args) == 1 && strings.HasPrefix(args[0], "+") && !system.IsInstalled("date"):
+		printDate(args[0][1:])
+	default:
 		sh.RunProgram("date", args...)
-		return
 	}
-
-	fmt.Println(today())
 }
 
-func timecmd(sh *shell.Shell, _ []string) { //Current time
-	now := system.LocalTime(time.Now())
-	fmt.Printf("%s: %s %s: %s %s: %s\n",
-		color.Paint(color.BLUE, "Hour"), now.Format("03 PM"),
-		color.Paint(color.GREEN, "Min"), now.Format("04"),
-		color.Paint(color.MAGENTA, "Sec"), now.Format("05"))
+func timecmd(sh *shell.Shell, _ []string) { //current time
+	printDate(color.Paint(color.BLUE, "Hour") + ": %I %p " +
+		color.Paint(color.GREEN, "Min") + ": %M " +
+		color.Paint(color.MAGENTA, "Sec") + ": %S")
 }
 
-func echo(sh *shell.Shell, args []string) { //Print & count characters
+func echo(sh *shell.Shell, args []string) { //print & count characters
 	var flags []string
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' && strings.Trim(args[0][1:], "luon") == "" {
-		f, _ := parser.SplitFlags(args[:1]) //only the first ones
+		f, _ := parser.SplitFlags(args[:1])
 		flags = append(flags, f...)
 		args = args[1:]
 	}
@@ -110,7 +101,7 @@ func echo(sh *shell.Shell, args []string) { //Print & count characters
 		towrite = strings.ToUpper(towrite)
 	}
 
-	if parser.HasFlag(flags, "-n") { //no \n, no count
+	if parser.HasFlag(flags, "-n") {
 		fmt.Print(towrite)
 		return
 	}
@@ -121,23 +112,23 @@ func echo(sh *shell.Shell, args []string) { //Print & count characters
 	}
 }
 
-func rnum(sh *shell.Shell, args []string) { //Random number
+func rnum(sh *shell.Shell, args []string) { //random number
 	if len(args) > 2 {
-		sh.PrintUsage("rnum", "too many arguments.")
+		sh.PrintUsage("rnum", "too many arguments")
 		return
 	}
 
 	var nums []int
 	for _, a := range args {
-		n, err := strconv.Atoi(a) //to int
+		n, err := strconv.Atoi(a)
 		if err != nil {
-			sh.PrintUsage("rnum", "invalid numbers.")
+			sh.PrintUsage("rnum", "invalid numbers")
 			return
 		}
 		nums = append(nums, n)
 	}
 
-	low, high := 0, 100 //default
+	low, high := 0, 100
 
 	switch len(nums) {
 	case 1:
@@ -146,23 +137,23 @@ func rnum(sh *shell.Shell, args []string) { //Random number
 		low, high = nums[0], nums[1]
 	}
 
-	size := high - low + 1 //max is included
+	size := high - low + 1
 	if size <= 0 {
-		sh.PrintUsage("rnum", "max must be longer than min.")
+		sh.PrintUsage("rnum", "max must be longer than min")
 		return
 	}
 
 	fmt.Printf("%s: %d\n", color.Paint(color.YELLOW, "Number"), low+rand.Intn(size))
 }
 
-func clearScreen(sh *shell.Shell, _ []string) { //clear terminal/screen
+func clearScreen(sh *shell.Shell, _ []string) {
 	fmt.Print("\033[2J\033[H")
 }
 
-func export(sh *shell.Shell, args []string) { //export NAME=value
+func export(sh *shell.Shell, args []string) {
 	if len(args) == 0 {
 		env := os.Environ()
-		sort.Strings(env)
+		slices.Sort(env)
 		fmt.Println(strings.Join(env, "\n"))
 		return
 	}
@@ -171,9 +162,9 @@ func export(sh *shell.Shell, args []string) { //export NAME=value
 		name, value, ok := parser.Assignment(a)
 		if !ok {
 			if parser.IsName(a) {
-				continue //export NAME
+				continue
 			}
-			sh.PrintUsage("export", "use NAME=value.")
+			sh.PrintUsage("export", "use name=value")
 			return
 		}
 		if err := os.Setenv(name, value); err != nil {
@@ -182,14 +173,14 @@ func export(sh *shell.Shell, args []string) { //export NAME=value
 	}
 }
 
-func unset(sh *shell.Shell, args []string) { //unset NAME
+func unset(sh *shell.Shell, args []string) {
 	if !hasArgs(sh, "unset", args) {
 		return
 	}
 
 	for _, name := range args {
 		if !parser.IsName(name) {
-			sh.PrintUsage("unset", fmt.Sprintf("%q isn't a name.", name))
+			sh.PrintUsage("unset", fmt.Sprintf("%q is not a name", name))
 			continue
 		}
 		if err := os.Unsetenv(name); err != nil {
@@ -202,11 +193,11 @@ func reload(sh *shell.Shell, _ []string) {
 	sh.LoadConfig()
 }
 
-func exit(sh *shell.Shell, args []string) { //exit 3
+func exit(sh *shell.Shell, args []string) {
 	if len(args) > 0 {
 		status, err := strconv.Atoi(args[0])
 		if err != nil {
-			sh.PrintUsage("exit", "use a number.")
+			sh.PrintUsage("exit", "use a number")
 			return
 		}
 		sh.Status = status & 255

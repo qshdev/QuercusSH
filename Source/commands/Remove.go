@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -9,10 +10,10 @@ import (
 	"quercus/Source/shell"
 )
 
-func remove(sh *shell.Shell, args []string) { //Remove dirs/files
+func remove(sh *shell.Shell, args []string) { //remove files & folders
 	flags, pos := parser.SplitFlags(args)
 
-	if !knowsFlags(sh, "rm", flags, "-y", "-r", "-R", "-f") { //-r does nothing
+	if !knowsFlags(sh, "rm", flags, "-y", "-r", "-R", "-f") {
 		return
 	}
 
@@ -21,14 +22,14 @@ func remove(sh *shell.Shell, args []string) { //Remove dirs/files
 	}
 
 	var paths []string
-	for _, path := range pos { //check first
+	for _, path := range pos {
 		if isProtected(path) {
-			sh.PrintUsage("rm", fmt.Sprintf("%q is protected.", path))
+			sh.PrintUsage("rm", fmt.Sprintf("%q is protected", path))
 			return
 		}
 
 		if _, err := os.Lstat(path); err != nil {
-			if os.IsNotExist(err) && parser.HasFlag(flags, "-f") {
+			if errors.Is(err, os.ErrNotExist) && parser.HasFlag(flags, "-f") {
 				continue
 			}
 			sh.PrintError(err)
@@ -58,7 +59,7 @@ func remove(sh *shell.Shell, args []string) { //Remove dirs/files
 	}
 }
 
-func joinNames(names []string) string { //max 20
+func joinNames(names []string) string {
 	if len(names) > 20 {
 		return fmt.Sprintf("%s ... +%d", strings.Join(names[:20], "  "), len(names)-20)
 	}

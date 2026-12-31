@@ -12,14 +12,14 @@ import (
 )
 
 /*
-	UNIX: linux, mac & android
+	UNIX
 */
 
-func PrepareTerminal() {} //colors always work here
+func PrepareTerminal() {}
 
-func BecomeSh(args ...string) int { //qsh ends & sh takes its place
+func BecomeSh(args ...string) int { //qsh ends here
 	for _, path := range []string{findSh(), "/bin/sh", "/system/bin/sh"} {
-		_ = syscall.Exec(path, append([]string{"sh"}, args...), os.Environ()) //it only returns if it fails
+		_ = syscall.Exec(path, append([]string{"sh"}, args...), os.Environ())
 	}
 	return 127
 }
@@ -29,11 +29,11 @@ func findSh() string {
 	return path
 }
 
-func IsSessionLeader() bool { //true = nobody can wake us up
+func IsSessionLeader() bool {
 	id, err := unix.Getsid(0)
 	return err == nil && id == os.Getpid()
 }
 
-func IgnoreStop() { //^Z does nothing
+func IgnoreStop() { //do not stop
 	signal.Ignore(syscall.SIGTSTP, syscall.SIGTTIN, syscall.SIGTTOU)
 }

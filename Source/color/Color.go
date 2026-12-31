@@ -6,7 +6,7 @@ import (
 )
 
 /*
-	Ansi colors
+	COLORS
 */
 
 var (
@@ -19,7 +19,7 @@ var (
 	RESET   = "\033[0m"
 )
 
-var names = map[string]*string{ //available colors in json
+var names = map[string]*string{
 	"RED":     &RED,
 	"GREEN":   &GREEN,
 	"YELLOW":  &YELLOW,
@@ -29,13 +29,13 @@ var names = map[string]*string{ //available colors in json
 	"RESET":   &RESET,
 }
 
-func Disable() { //help > file: only text
+func Disable() {
 	for _, code := range names {
 		*code = ""
 	}
 }
 
-func ByName(name string) (code string, ok bool) { //"blue" -> BLUE
+func ByName(name string) (code string, ok bool) {
 	if code, ok := names[strings.ToUpper(name)]; ok {
 		return *code, true
 	}

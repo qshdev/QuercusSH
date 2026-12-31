@@ -16,7 +16,7 @@ const (
 	interrupted = 130
 )
 
-func (sh *Shell) runQuiet(cmd *exec.Cmd) error { //run & save the status
+func (sh *Shell) runQuiet(cmd *exec.Cmd) error {
 	cmd.Stdin = os.Stdin
 	cmd.Stderr = os.Stderr
 	if cmd.Stdout == nil {
@@ -30,7 +30,7 @@ func (sh *Shell) runQuiet(cmd *exec.Cmd) error { //run & save the status
 
 	sh.Status = exitCode(err)
 
-	if sh.Status == interrupted { //after ^C
+	if sh.Status == interrupted { //stopped by you
 		sh.interrupted = true
 		fmt.Println()
 	}
@@ -41,7 +41,7 @@ func (sh *Shell) runQuiet(cmd *exec.Cmd) error { //run & save the status
 func (sh *Shell) run(cmd *exec.Cmd) {
 	err := sh.runQuiet(cmd)
 
-	if sh.Status == notFound && cmd.ProcessState == nil { //it never started
+	if sh.Status == notFound && cmd.ProcessState == nil {
 		sh.PrintError(err)
 		sh.Status = notFound
 	}
@@ -65,22 +65,22 @@ func exitCode(err error) int {
 		return notFound
 	}
 
-	if wait, ok := exitErr.Sys().(syscall.WaitStatus); ok && wait.Signaled() { //killed, ^C = 130
+	if wait, ok := exitErr.Sys().(syscall.WaitStatus); ok && wait.Signaled() { //stopped by a signal
 		return 128 + int(wait.Signal())
 	}
 
 	code := exitErr.ExitCode()
-	if uint32(code) == 0xC000013A { //^C in windows
+	if uint32(code) == 0xC000013A { //stopped in windows
 		return interrupted
 	}
 	return code
 }
 
-func (sh *Shell) childOwnsInterrupt() bool { //^C isn't for qsh
+func (sh *Shell) childOwnsInterrupt() bool {
 	if sh.childRunning.Load() {
 		return true
 	}
 
 	ended := time.Unix(0, sh.childEnded.Load())
-	return time.Since(ended) < 100*time.Millisecond //it just ended
+	return time.Since(ended) < 100*time.Millisecond
 }

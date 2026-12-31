@@ -36,34 +36,20 @@ if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
 	}
 }
 
-$binDir = "$HOME\.local\bin"
-
-Write-Host "${YELLOW}Making dirs${RESET}. . ."
-New-Item -ItemType Directory -Force -Path $binDir | Out-Null
-
-Write-Host "All files ${GREEN}done${RESET}."
 Write-Host "${YELLOW}Compiling${RESET}. . ."
 
-go build -trimpath -o "$binDir\qsh.exe" .\Source
+go build -trimpath -o bin\qsh.exe .\Source
 if ($LASTEXITCODE -ne 0) {
 	Write-Host "${RED}Error${RESET}: go build failed."
 	exit 1
 }
 
 Write-Host "${GREEN}Success${RESET}!"
-$version = & "$binDir\qsh.exe" --version
+$version = & .\bin\qsh.exe --version
 Write-Host "Welcome to Quercus. ${BLUE}$version${RESET}"
 Write-Host "Type ${YELLOW}help${RESET} to see available built-in commands."
 Write-Host "Type ${GREEN}qsh${RESET} in your terminal to start the shell."
 Write-Host "${YELLOW}Note${RESET}: Customize the shell by typing editconfig in qsh."
-
-if (($env:Path -split ";") -notcontains $binDir) {
-	Write-Host "${YELLOW}Warn${RESET}: $binDir is not in your PATH, add it to use qsh from anywhere:"
-	Write-Host "  [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';$binDir', 'User')"
-}
-
-Write-Host "${YELLOW}Note${RESET}: To open qsh every time, add a profile in Windows Terminal with this command:"
-Write-Host "  $binDir\qsh.exe"
 Write-Host "${BLUE}Enjoy!${RESET} :)"
 
-& "$binDir\qsh.exe"
+& .\bin\qsh.exe #it installs itself

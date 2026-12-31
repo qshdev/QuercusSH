@@ -8,12 +8,12 @@ import (
 )
 
 /*
-	CHECKS: false = it was typed wrong, and the user knows it
+	CHECKS
 */
 
 func hasArgs(sh *shell.Shell, cmd string, args []string) bool {
 	if len(args) == 0 {
-		sh.PrintUsage(cmd, "not enough arguments.")
+		sh.PrintUsage(cmd, "not enough arguments")
 		return false
 	}
 	return true
@@ -21,7 +21,7 @@ func hasArgs(sh *shell.Shell, cmd string, args []string) bool {
 
 func knowsFlags(sh *shell.Shell, cmd string, flags []string, known ...string) bool {
 	if f := parser.UnknownFlag(flags, known...); f != "" {
-		sh.PrintUsage(cmd, fmt.Sprintf("unknown flag %q.", f))
+		sh.PrintUsage(cmd, fmt.Sprintf("unknown flag %q", f))
 		return false
 	}
 	return true

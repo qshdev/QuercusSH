@@ -8,13 +8,13 @@ import (
 	"strings"
 
 	"quercus/Source/color"
+	"quercus/Source/system"
 )
 
 func (sh *Shell) prompt() string {
 	path := "Unknown"
 	if wd, err := os.Getwd(); err == nil {
-		home, _ := os.UserHomeDir()
-		path = shortenPath(filepath.ToSlash(wd), filepath.ToSlash(home))
+		path = shortenPath(filepath.ToSlash(wd), filepath.ToSlash(system.HomeDir()))
 	}
 
 	who := color.Paint(sh.userColor, sh.Hostname)
@@ -23,14 +23,14 @@ func (sh *Shell) prompt() string {
 	}
 
 	status := ""
-	if sh.Status != 0 { //the last command failed
+	if sh.Status != 0 {
 		status = color.Paint(color.RED, strconv.Itoa(sh.Status)) + " "
 	}
 
 	return fmt.Sprintf("%s [%s] %s%s ", who, color.Paint(sh.pathColor, path), status, color.Paint(sh.inputColor, "λ"))
 }
 
-func shortenPath(p, home string) string { //home -> ~
+func shortenPath(p, home string) string { //short home
 	if home != "" {
 		if p == home {
 			return "~"
@@ -51,7 +51,7 @@ func shortenPath(p, home string) string { //home -> ~
 	return p
 }
 
-func (sh *Shell) goodbye(prefix string) { //"\n" for ^C
+func (sh *Shell) goodbye(prefix string) {
 	if sh.User == NoUser {
 		fmt.Print(prefix + "Goodbye!\n\n")
 		return

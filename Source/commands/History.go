@@ -9,11 +9,11 @@ import (
 	"quercus/Source/shell"
 )
 
-func showHistory(sh *shell.Shell, args []string) { //Show recent history & total typed commands
+func showHistory(sh *shell.Shell, args []string) {
 	flags, pos := parser.SplitFlags(args)
 
 	if len(pos) > 0 {
-		sh.PrintUsage("history", "too many arguments.")
+		sh.PrintUsage("history", "too many arguments")
 		return
 	}
 
@@ -31,7 +31,7 @@ func showHistory(sh *shell.Shell, args []string) { //Show recent history & total
 	}
 
 	if total == 0 {
-		sh.PrintUsage("history", "no history yet.")
+		sh.PrintUsage("history", "no history yet")
 		return
 	}
 
@@ -39,7 +39,7 @@ func showHistory(sh *shell.Shell, args []string) { //Show recent history & total
 		fmt.Printf("%s: %s\n", color.Paint(color.BLUE, "path"), sh.HistoryPath)
 	}
 
-	if !showTotal { //-t is only the total
+	if !showTotal {
 		if _, err := readLines(sh.HistoryPath, true); err != nil {
 			sh.PrintError(err)
 			return
@@ -51,7 +51,7 @@ func showHistory(sh *shell.Shell, args []string) { //Show recent history & total
 	}
 }
 
-func resetHistory(sh *shell.Shell, _ []string) { //clear history commands
+func resetHistory(sh *shell.Shell, _ []string) {
 	if err := config.ClearHistory(sh.HistoryPath); err != nil {
 		sh.PrintError(err)
 		return

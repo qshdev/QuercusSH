@@ -7,7 +7,7 @@ import (
 )
 
 /*
-	SPECIAL: \n \t ... in echo, only in quotes
+	SPECIAL
 */
 
 var specialChars = map[byte]string{
@@ -16,7 +16,7 @@ var specialChars = map[byte]string{
 	'r':  "\r",   //go to the start
 	'b':  "\b",   //go back
 	'a':  "\a",   //beep
-	'e':  "\033", //colors: \e[31m
+	'e':  "\033", //colors
 	'\\': "\\",
 }
 
@@ -28,7 +28,7 @@ func addSpecial(word *syntax.Word) {
 		case *syntax.DblQuoted:
 			for _, inside := range part.Parts {
 				if lit, ok := inside.(*syntax.Lit); ok {
-					lit.Value = replaceSpecial(lit.Value, `\\`) //"" removes one \ later
+					lit.Value = replaceSpecial(lit.Value, `\\`)
 				}
 			}
 		}
@@ -42,7 +42,7 @@ func replaceSpecial(text, slash string) string {
 	for text != "" {
 		char, size := specialChar(text)
 		switch {
-		case size == 0: //normal letter
+		case size == 0:
 			char, size = text[:1], 1
 		case char == `\`:
 			char = slash
@@ -54,7 +54,7 @@ func replaceSpecial(text, slash string) string {
 	return hideSlash(out)
 }
 
-func specialChar(s string) (text string, size int) { //size 0 = isn't special
+func specialChar(s string) (text string, size int) {
 	if len(s) < 2 || s[0] != '\\' {
 		return "", 0
 	}
@@ -63,7 +63,7 @@ func specialChar(s string) (text string, size int) { //size 0 = isn't special
 		return text, 2
 	}
 
-	size = 1 //\033, numbers from 0 to 7
+	size = 1 //octal number
 	for size < len(s) && size < 4 && s[size] >= '0' && s[size] <= '7' {
 		size++
 	}

@@ -8,54 +8,39 @@
 #include <sys/types.h>
 
 #include "commands.h"
-#include "output.h"
 
-static int PrintLine(size_t number, const char* line, size_t size,
-                     bool colors) {  //0 = ok
-  const char* format = colors ? " %zu \033[32m>\033[0m " : " %zu > ";
-  if (OutPrint(format, number) != 0 || OutAdd(line, size) != 0) {
-    return -1;
-  }
-  return OutAdd("\n", 1);
-}
-
-Result QshHistory(const char* path, bool print, bool colors,
-                  size_t* total) {  //no file = no history
+int QshHistory(const char* path, bool print, bool colors, size_t* total) {
+  const char* arrow = colors ? "\033[32m>\033[0m" : ">";
   *total = 0;
 
   FILE* file = fopen(path, "re");
   if (!file) {
-    return errno == ENOENT ? Ok() : (Result){"open", errno};
+    return errno == ENOENT ? 0 : errno;  //no history yet
   }
 
-  Result result = Ok();
   char* line = NULL;
   size_t space = 0;
   ssize_t size;
+  int error = 0;
 
-  while ((size = getline(&line, &space, file)) > 0) {
+  while (error == 0 && (size = getline(&line, &space, file)) > 0) {
     if (line[size - 1] == '\n') {
-      size--;
+      line[--size] = '\0';
     }
-    if (size == 0) {  //nothing typed
+    if (size == 0) {
       continue;
     }
 
     ++*total;
-    if (print && PrintLine(*total, line, (size_t)size, colors) != 0) {
-      result = (Result){"write", errno};
-      break;
+    if (print && printf(" %zu %s %s\n", *total, arrow, line) < 0) {
+      error = errno;
     }
   }
-
   if (ferror(file)) {
-    result = (Result){"read", errno};
-  }
-  if (OutFlush() != 0 && !result.error) {
-    result = (Result){"write", errno};
+    error = errno;
   }
 
   free(line);
   fclose(file);
-  return result;
+  return EndOutput(error);
 }

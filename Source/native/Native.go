@@ -22,97 +22,101 @@ import (
 )
 
 /*
-	NATIVE: go -> rust & c
+	NATIVE
 */
 
-func text(s string) C.Text { //rust only looks at it
-	return C.Text{
-		start: (*C.char)(unsafe.Pointer(unsafe.StringData(s))),
-		size:  C.size_t(len(s)),
-	}
+func init() {
+	C.QshStart()
 }
 
-func pathError(action, path string, code int) error { //0 = ok
-	if code == 0 {
-		return nil
+func withText(text string, use func(*C.char)) {
+	copied := C.CString(text)
+	defer C.free(unsafe.Pointer(copied))
+	use(copied)
+}
+
+func run(action, text string, use func(*C.char) C.int) error {
+	code := syscall.EINVAL
+	if !strings.Contains(text, "\x00") { //c cannot read it
+		withText(text, func(p *C.char) { code = syscall.Errno(use(p)) })
 	}
-	return &fs.PathError{Op: action, Path: path, Err: syscall.Errno(code)}
+
+	switch code {
+	case 0:
+		return nil
+	case syscall.EPIPE: //nobody is reading
+		os.Exit(128 + int(syscall.SIGPIPE))
+	case syscall.EISDIR: //it is a folder
+		action = "read"
+	}
+	return &fs.PathError{Op: action, Path: text, Err: code}
 }
 
 /*
 	RUST
 */
 
-func IsProtected(path, home string) bool {
-	return bool(C.qsh_is_protected(text(path), text(home)))
+func EndsOpen(line string) (yes bool) {
+	withText(line, func(l *C.char) { yes = bool(C.qsh_ends_open(l)) })
+	return yes
+}
+
+func IsRun(line string) (yes bool) {
+	withText(line, func(l *C.char) { yes = bool(C.qsh_is_run(l)) })
+	return yes
+}
+
+func IsProtected(path, home string) (yes bool) {
+	withText(path, func(p *C.char) {
+		withText(home, func(h *C.char) { yes = bool(C.qsh_is_protected(p, h)) })
+	})
+	return yes
 }
 
 func Remove(path string) error {
-	return pathError("remove", path, int(C.qsh_remove(text(path))))
-}
-
-type Script struct {
-	rust *C.Script
-}
-
-func OpenScript(line string) *Script { //nil = it doesn't end in \
-	script := C.qsh_script_open(text(line))
-	if script == nil {
-		return nil
-	}
-	return &Script{script}
-}
-
-func (s *Script) Add(line string) (run bool) {
-	return bool(C.qsh_script_add(s.rust, text(line)))
-}
-
-func (s *Script) Text() string {
-	t := C.qsh_script_text(s.rust)
-	return C.GoStringN(t.start, C.int(t.size))
-}
-
-func (s *Script) Close() { //only one time
-	C.qsh_script_close(s.rust)
+	return run("remove", path, func(p *C.char) C.int { return C.int(C.qsh_remove(p)) })
 }
 
 /*
 	C
 */
 
-type Counter = C.Counter //for cat -n
+type Counter = C.Counter
 
 func Cat(path string) error {
-	return withPath(path, func(p *C.char) C.Result { return C.QshCat(p) })
+	return run("open", path, func(p *C.char) C.int { return C.QshCat(p) })
 }
 
 func CatLines(path string, counter *Counter) error {
-	return withPath(path, func(p *C.char) C.Result { return C.QshCatLines(p, counter) })
+	return run("open", path, func(p *C.char) C.int { return C.QshCatLines(p, counter) })
 }
 
 func List(path string, colors bool) error {
-	return withPath(path, func(p *C.char) C.Result { return C.QshList(p, C.bool(colors)) })
+	return run("open", path, func(p *C.char) C.int { return C.QshList(p, C.bool(colors)) })
+}
+
+func Date(format string) error {
+	return run("write", format, func(f *C.char) C.int { return C.QshDate(f) })
+}
+
+func MakeDir(path string, parents bool) error {
+	return run("mkdir", path, func(p *C.char) C.int { return C.QshMakeDir(p, C.bool(parents)) })
 }
 
 func History(path string, print, colors bool) (total int, err error) {
 	var count C.size_t
-	err = withPath(path, func(p *C.char) C.Result {
+	err = run("open", path, func(p *C.char) C.int {
 		return C.QshHistory(p, C.bool(print), C.bool(colors), &count)
 	})
 	return int(count), err
 }
 
-func withPath(path string, run func(*C.char) C.Result) error {
-	if strings.IndexByte(path, 0) >= 0 { //in c the text ends there
-		return pathError("open", path, int(syscall.EINVAL))
-	}
+func Programs(folders, start string) []string {
+	var names *C.char
+	withText(folders, func(f *C.char) {
+		withText(start, func(s *C.char) { C.QshPrograms(f, s, &names) })
+	})
+	defer C.free(unsafe.Pointer(names))
 
-	cpath := C.CString(path)
-	defer C.free(unsafe.Pointer(cpath))
-
-	result := run(cpath)
-	if syscall.Errno(result.error) == syscall.EPIPE { //history | head: nobody reads
-		os.Exit(128 + int(syscall.SIGPIPE))
-	}
-	return pathError(C.GoString(result.action), path, int(result.error))
+	return strings.FieldsFunc(C.GoString(names), func(c rune) bool { return c == '/' })
 }
